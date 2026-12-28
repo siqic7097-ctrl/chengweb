@@ -1,0 +1,308 @@
+'use strict';
+/* 快印小店 - 商家小工具样板独立版
+ * 零外部依赖，只用 Node 内置模块。Node >= 18。
+ * 环境变量: PORT (默认3000, 可设80), ADMIN_PASSWORD (商家后台密码), DATA_FILE, UPLOAD_DIR
+ */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = parseInt(process.env.PORT || '3000', 10);
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'kuaiyin2026';
+const ROOT = __dirname;
+const DATA_FILE = process.env.DATA_FILE || path.join(ROOT, 'data.json');
+const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(ROOT, 'uploads');
+const MAX_FILE = 20 * 1024 * 1024;
+const ALLOWED_EXT = ['.pdf','.doc','.docx','.xls','.xlsx','.ppt','.pptx','.jpg','.jpeg','.png','.gif','.webp','.bmp','.zip','.rar','.7z'];
+
+const OPTIONS = {
+  sizes:  [ {id:'standard',label:'标准尺寸',mult:1}, {id:'large',label:'大尺寸 / A3',mult:2}, {id:'small',label:'小尺寸 / A5',mult:0.6} ],
+  colors: [ {id:'color',label:'彩色',mult:1}, {id:'bw',label:'黑白',mult:0.7} ],
+  papers: [ {id:'普通纸',label:'普通纸',mult:1}, {id:'铜版纸',label:'铜版纸',mult:1.3}, {id:'哑粉纸',label:'哑粉纸',mult:1.2}, {id:'特种纸',label:'特种纸',mult:1.8} ],
+  sides:  [ {id:'single',label:'单面',mult:1}, {id:'double',label:'双面',mult:1.8} ],
+  crafts: [ {id:'覆膜',label:'覆膜',add:0.2}, {id:'烫金',label:'烫金',add:1.5}, {id:'圆角',label:'圆角',add:0.1}, {id:'打孔',label:'打孔',add:0.1} ],
+  // 批量折扣: 总张数达到门槛的折扣率
+  discounts: [ {min:1000,rate:0.2}, {min:500,rate:0.15}, {min:100,rate:0.1}, {min:50,rate:0.05} ],
+  rushRate: 0.3,
+  deliveryFee: 12
+};
+const STATUSES = ['待处理','待报价','已报价','制作中','已完成','已取件','已取消'];
+
+function seed() {
+  const now = new Date().toISOString();
+  return {
+    shopName: '快印小店',
+    products: [
+      {id:'mingpian', name:'名片',     price:0.30, unit:'张'},
+      {id:'chuandan', name:'传单',     price:0.80, unit:'张'},
+      {id:'haibao',   name:'海报',     price:15,   unit:'张'},
+      {id:'buganjiao',name:'不干胶',   price:0.60, unit:'张'},
+      {id:'huace',    name:'画册',     price:28,   unit:'本'},
+      {id:'wenjian',  name:'文件打印装订', price:0.50, unit:'页'},
+      {id:'other',    name:'其他（自填需求，待商家报价）', price:0, unit:'份', custom:true}
+    ],
+    stock: [
+      {id:'s1', name:'普通纸', quantity:1000, unit:'张'},
+      {id:'s2', name:'铜版纸', quantity:500,  unit:'张'},
+      {id:'s3', name:'哑粉纸', quantity:500,  unit:'张'},
+      {id:'s4', name:'特种纸', quantity:100,  unit:'张'}
+    ],
+    orders: [
+      {id:'sample1', orderNo:'KP-SAMPLE-1', isSample:true, createdAt:now, name:'示例顾客', phone:'13800000000',
+       productId:'mingpian', productName:'名片', customDesc:'', mode:'sheet', quantity:100, pages:1, totalUnits:100,
+       size:'standard', color:'color', paper:'铜版纸', sides:'double', crafts:['覆膜','圆角'],
+       rush:false, delivery:false, pickupTime:'', file:null, total:75.6, quotedPrice:null,
+       status:'待处理', stockDeducted:false, note:'示例订单，可在商家后台一键清除'},
+      {id:'sample2', orderNo:'KP-SAMPLE-2', isSample:true, createdAt:now, name:'示例顾客二', phone:'13900000000',
+       productId:'other', productName:'其他（自填需求，待商家报价）', customDesc:'示例：KT板写真 60x90cm 一块', mode:'copy', quantity:1, pages:1, totalUnits:1,
+       size:'large', color:'color', paper:'普通纸', sides:'single', crafts:[],
+       rush:false, delivery:true, pickupTime:'', file:null, total:null, quotedPrice:null,
+       status:'待报价', stockDeducted:false, note:'示例订单，可在商家后台一键清除'}
+    ]
+  };
+}
+
+let db;
+function load() {
+  try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); }
+  catch { db = seed(); save(); }
+  fs.mkdirSync(UPLOAD_DIR, {recursive:true});
+}
+function save() {
+  const tmp = DATA_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
+  fs.renameSync(tmp, DATA_FILE);
+}
+load();
+
+const sessions = new Set();
+function isAdmin(req) {
+  const m = /(?:^|;\s*)session=([a-f0-9]+)/.exec(req.headers.cookie || '');
+  return !!(m && sessions.has(m[1]));
+}
+function send(res, code, obj, headers={}) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, {'Content-Type':'application/json; charset=utf-8', ...headers});
+  res.end(body);
+}
+function readBody(req, limit=32*1024*1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let size = 0;
+    req.on('data', c => { size += c.length; if (size > limit) { reject(new Error('请求过大')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+async function readJson(req) {
+  const t = await readBody(req);
+  return t ? JSON.parse(t) : {};
+}
+const round2 = n => Math.round(n * 100) / 100;
+const findOpt = (list, id, fallback) => list.find(o => o.id === id) || fallback;
+
+function countPdfPages(buf) {
+  // 简单解析: 数 /Type /Page (排除 /Pages)，再兜底 /Count
+  const s = buf.toString('latin1');
+  const m = s.match(/\/Type\s*\/Page(?![s\w])/g);
+  if (m && m.length) return m.length;
+  const c = /\/Count\s+(\d+)/.exec(s);
+  return c ? parseInt(c[1], 10) : null;
+}
+
+/* 后端复算总价，不信任前端金额。返回明细或 {custom:true} */
+function priceOrder(input, product) {
+  const quantity = Math.max(1, parseInt(input.quantity, 10) || 1);
+  const pages = Math.max(1, parseInt(input.pages, 10) || 1);
+  const mode = input.mode === 'copy' ? 'copy' : 'sheet';
+  const totalUnits = mode === 'copy' ? quantity * pages : quantity;
+  if (product.custom) return {custom:true, quantity, pages, mode, totalUnits, total:null};
+  const size = findOpt(OPTIONS.sizes, input.size, OPTIONS.sizes[0]);
+  const color = findOpt(OPTIONS.colors, input.color, OPTIONS.colors[0]);
+  const paper = findOpt(OPTIONS.papers, input.paper, OPTIONS.papers[0]);
+  const sides = findOpt(OPTIONS.sides, input.sides, OPTIONS.sides[0]);
+  const crafts = (Array.isArray(input.crafts) ? input.crafts : [])
+    .map(id => OPTIONS.crafts.find(c => c.id === id)).filter(Boolean);
+  const craftAdd = crafts.reduce((a,c) => a + c.add, 0);
+  const unitPrice = product.price * size.mult * color.mult * paper.mult * sides.mult + craftAdd;
+  let subtotal = unitPrice * totalUnits;
+  const disc = OPTIONS.discounts.find(d => totalUnits >= d.min);
+  const discountRate = disc ? disc.rate : 0;
+  subtotal *= (1 - discountRate);
+  if (input.rush) subtotal *= (1 + OPTIONS.rushRate);
+  const total = round2(subtotal + (input.delivery ? OPTIONS.deliveryFee : 0));
+  return {custom:false, quantity, pages, mode, totalUnits,
+    size:size.id, color:color.id, paper:paper.id, sides:sides.id,
+    crafts:crafts.map(c=>c.id), unitPrice:round2(unitPrice), discountRate, total};
+}
+
+function publicState() {
+  return {shopName: db.shopName, products: db.products, options: OPTIONS, statuses: STATUSES};
+}
+function safeOrder(o) { // 顾客查单可见字段，不泄露姓名/电话/文件
+  return {orderNo:o.orderNo, createdAt:o.createdAt, productName:o.productName, customDesc:o.customDesc,
+    quantity:o.quantity, pages:o.pages, mode:o.mode, totalUnits:o.totalUnits,
+    paper:o.paper, rush:o.rush, delivery:o.delivery, pickupTime:o.pickupTime,
+    total:o.total, quotedPrice:o.quotedPrice, status:o.status,
+    payNote:'取件时付款'};
+}
+
+async function handle(req, res) {
+  const url = new URL(req.url, 'http://x');
+  const p = url.pathname;
+  try {
+    if (p === '/' || p === '/index.html') {
+      const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'));
+      res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});
+      return res.end(html);
+    }
+    if (p === '/api/state' && req.method === 'GET') return send(res, 200, publicState());
+
+    if (p === '/api/orders' && req.method === 'POST') {
+      const input = await readJson(req);
+      const product = db.products.find(x => x.id === input.productId);
+      if (!product) return send(res, 400, {error:'请选择打印类型'});
+      const name = String(input.name||'').trim(), phone = String(input.phone||'').trim();
+      if (!name || !/^1[3-9]\d{9}$/.test(phone)) return send(res, 400, {error:'请填写姓名和正确的11位手机号'});
+      if (product.custom && !String(input.customDesc||'').trim()) return send(res, 400, {error:'请填写你的需求，商家会报价'});
+
+      let fileInfo = null, pdfPages = null;
+      if (input.file && input.file.dataBase64) {
+        const ext = path.extname(String(input.file.name||'')).toLowerCase();
+        if (!ALLOWED_EXT.includes(ext)) return send(res, 400, {error:'文件类型不支持，支持 PDF/Word/Excel/PPT/图片/压缩包'});
+        const buf = Buffer.from(input.file.dataBase64, 'base64');
+        if (buf.length > MAX_FILE) return send(res, 400, {error:'文件超过20MB'});
+        if (ext === '.pdf') pdfPages = countPdfPages(buf);
+        const stored = Date.now() + '-' + crypto.randomBytes(4).toString('hex') + ext;
+        fs.writeFileSync(path.join(UPLOAD_DIR, stored), buf);
+        fileInfo = {originalName: path.basename(String(input.file.name)), storedName: stored, size: buf.length};
+      }
+      // PDF 页数以服务端解析为准
+      if (pdfPages) input.pages = pdfPages;
+      const priced = priceOrder(input, product);
+      const order = {
+        id: crypto.randomUUID(),
+        orderNo: 'KP' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + crypto.randomBytes(3).toString('hex').toUpperCase(),
+        isSample:false, createdAt:new Date().toISOString(), name, phone,
+        productId:product.id, productName:product.name,
+        customDesc:String(input.customDesc||'').trim(),
+        ...priced,
+        size: priced.size || input.size || 'standard', color: priced.color || input.color || 'color',
+        paper: priced.paper || input.paper || '普通纸', sides: priced.sides || input.sides || 'single',
+        crafts: priced.crafts || [], rush:!!input.rush, delivery:!!input.delivery,
+        pickupTime:String(input.pickupTime||''), file:fileInfo, quotedPrice:null,
+        status: product.custom ? '待报价' : '待处理', stockDeducted:false,
+        note:String(input.note||'').trim()
+      };
+      db.orders.unshift(order); save();
+      return send(res, 201, {orderNo:order.orderNo, total:order.total, status:order.status,
+        pdfPages, payNote:'取件时付款', message: product.custom ? '已提交，商家报价后凭订单号+电话查询' : '下单成功，取件时付款'});
+    }
+
+    if (p === '/api/orders/lookup' && req.method === 'GET') {
+      const code = (url.searchParams.get('code')||'').trim();
+      const phone = (url.searchParams.get('phone')||'').trim();
+      const o = db.orders.find(x => x.orderNo === code && x.phone === phone);
+      if (!o) return send(res, 404, {error:'没找到订单，请核对订单号和电话'});
+      return send(res, 200, safeOrder(o));
+    }
+
+    /* ---------- 商家后台 ---------- */
+    if (p === '/api/admin/login' && req.method === 'POST') {
+      const {password} = await readJson(req);
+      if (password !== ADMIN_PASSWORD) return send(res, 401, {error:'密码不对'});
+      const token = crypto.randomBytes(24).toString('hex');
+      sessions.add(token);
+      return send(res, 200, {ok:true}, {'Set-Cookie':`session=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=86400`});
+    }
+    if (p.startsWith('/api/admin/')) {
+      if (!isAdmin(req)) return send(res, 401, {error:'请先登录商家后台'});
+      if (p === '/api/admin/logout' && req.method === 'POST') {
+        const m = /(?:^|;\s*)session=([a-f0-9]+)/.exec(req.headers.cookie||'');
+        if (m) sessions.delete(m[1]);
+        return send(res, 200, {ok:true}, {'Set-Cookie':'session=; HttpOnly; Path=/; Max-Age=0'});
+      }
+      if (p === '/api/admin/state' && req.method === 'GET') {
+        return send(res, 200, {...publicState(), stock: db.stock, orders: db.orders});
+      }
+      if (p === '/api/admin/file' && req.method === 'GET') {
+        const o = db.orders.find(x => x.id === url.searchParams.get('id'));
+        if (!o || !o.file) return send(res, 404, {error:'无文件'});
+        const fp = path.join(UPLOAD_DIR, path.basename(o.file.storedName));
+        if (!fs.existsSync(fp)) return send(res, 404, {error:'文件已不存在'});
+        res.writeHead(200, {'Content-Type':'application/octet-stream',
+          'Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(o.file.originalName)}`});
+        return fs.createReadStream(fp).pipe(res);
+      }
+      const body = await readJson(req);
+      if (p === '/api/admin/shop') {
+        db.shopName = String(body.shopName||'').trim() || db.shopName; save();
+        return send(res, 200, {ok:true, shopName:db.shopName});
+      }
+      if (p === '/api/admin/price') {
+        const prod = db.products.find(x => x.id === body.productId);
+        const price = parseFloat(body.price);
+        if (!prod || !(price >= 0)) return send(res, 400, {error:'价格不对'});
+        prod.price = round2(price); save();
+        return send(res, 200, {ok:true, products:db.products});
+      }
+      if (p === '/api/admin/stock') {
+        let item = db.stock.find(x => x.id === body.id || x.name === body.name);
+        if (!item) {
+          if (!String(body.name||'').trim()) return send(res, 400, {error:'请填纸张名称'});
+          item = {id:'s'+Date.now(), name:String(body.name).trim(), quantity:0, unit:'张'};
+          db.stock.push(item);
+        }
+        if (body.quantity !== undefined) item.quantity = Math.max(0, parseInt(body.quantity,10)||0);
+        else item.quantity = Math.max(0, item.quantity + (parseInt(body.delta,10)||0));
+        save(); return send(res, 200, {ok:true, stock:db.stock});
+      }
+      if (p === '/api/admin/order/quote') {
+        const o = db.orders.find(x => x.id === body.id);
+        const price = parseFloat(body.price);
+        if (!o || !(price >= 0)) return send(res, 400, {error:'报价不对'});
+        o.quotedPrice = round2(price); o.total = o.quotedPrice;
+        if (o.status === '待报价') o.status = '已报价';
+        save(); return send(res, 200, {ok:true, order:o});
+      }
+      if (p === '/api/admin/order/status') {
+        const o = db.orders.find(x => x.id === body.id);
+        if (!o || !STATUSES.includes(body.status)) return send(res, 400, {error:'状态不对'});
+        const making = ['制作中','已完成','已取件'];
+        const needDeduct = making.includes(body.status) && !o.stockDeducted;
+        const needRefund = !making.includes(body.status) && o.stockDeducted;
+        const item = db.stock.find(x => x.name === o.paper);
+        if (needDeduct) {
+          if (!item || item.quantity < o.totalUnits) {
+            return send(res, 400, {error:`库存不足：${o.paper} 需要 ${o.totalUnits} 张，现有 ${item ? item.quantity : 0} 张，请先补库存`});
+          }
+          item.quantity -= o.totalUnits; o.stockDeducted = true;
+        }
+        if (needRefund && item) { item.quantity += o.totalUnits; o.stockDeducted = false; }
+        o.status = body.status; save();
+        return send(res, 200, {ok:true, order:o, stock:db.stock});
+      }
+      if (p === '/api/admin/order/delete') {
+        const i = db.orders.findIndex(x => x.id === body.id);
+        if (i < 0) return send(res, 404, {error:'订单不存在'});
+        const [o] = db.orders.splice(i, 1);
+        if (o.stockDeducted) { const it = db.stock.find(x=>x.name===o.paper); if (it) it.quantity += o.totalUnits; }
+        if (o.file) try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(o.file.storedName))); } catch {}
+        save(); return send(res, 200, {ok:true});
+      }
+      if (p === '/api/admin/clear-sample') {
+        const before = db.orders.length;
+        db.orders = db.orders.filter(o => !o.isSample);
+        save(); return send(res, 200, {ok:true, cleared: before - db.orders.length});
+      }
+      return send(res, 404, {error:'接口不存在'});
+    }
+    return send(res, 404, {error:'页面不存在'});
+  } catch (e) {
+    return send(res, 500, {error: '服务器出错：' + e.message});
+  }
+}
+
+http.createServer(handle).listen(PORT, () => {
+  console.log(`${db.shopName} 已启动: http://0.0.0.0:${PORT}  (商家后台在页面底部「商家入口」，密码见 README/ADMIN_PASSWORD)`);
+});

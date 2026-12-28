@@ -1,0 +1,1 @@
+{"description":"快印小店 - 商家小工具样板独立版（零依赖 Node）","engines":{"node":">=18"},"main":"server.js","name":"chengweb-kuaidian","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
