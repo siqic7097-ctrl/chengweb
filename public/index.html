@@ -227,7 +227,7 @@ footer{color:#8a7f6e;font-size:13px;line-height:1.8;border-top:1px solid var(--l
     <div class="card" id="loginCard">
       <h2>商家登录</h2>
       <label>后台密码</label>
-      <div style="position:relative"><input type="password" id="adminPassword" placeholder="请输入后台密码" style="width:100%;padding-right:44px;box-sizing:border-box"><button type="button" id="togglePwd" aria-label="显示密码" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:auto;margin:0;background:none;border:none;font-size:18px;cursor:pointer;padding:6px;line-height:1">👁</button></div>
+      <div style="position:relative"><input type="password" id="adminPassword" placeholder="请输入后台密码" style="width:100%;padding-right:44px;box-sizing:border-box"><button type="button" id="togglePwd" aria-label="显示密码" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:auto;margin:0;background:none;border:none;font-size:18px;cursor:pointer;padding:6px;line-height:1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <button id="loginBtn">登录</button>
       <div class="msg" id="loginMsg"></div>
     </div>
@@ -569,5 +569,5 @@ $('clearSample').onclick=async()=>{const d=await api('/api/admin/clear-sample',{
   alert('已清除 '+d.cleared+' 条示例订单');tryAdmin();};
 loadState();
 </script>
-<script>document.getElementById("togglePwd")?.addEventListener("click",function(){var i=document.getElementById("adminPassword");i.type=i.type==="password"?"text":"password";this.textContent=i.type==="password"?"👁":"🙈";});</script></body>
+<script>document.getElementById("togglePwd")?.addEventListener("click",function(){var i=document.getElementById("adminPassword");i.type=i.type==="password"?"text":"password";this.style.opacity=i.type==="password"?"1":"0.4";});</script></body>
 </html>
