@@ -11,8 +11,8 @@ const crypto = require('crypto');
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'kuaiyin2026';
 const ROOT = __dirname;
-const DATA_FILE = process.env.DATA_FILE || (process.env.VERCEL ? '/tmp/data.json' : path.join(ROOT, 'data.json'));
-const UPLOAD_DIR = process.env.UPLOAD_DIR || (process.env.VERCEL ? '/tmp/uploads' : path.join(ROOT, 'uploads'));
+const DATA_FILE = process.env.DATA_FILE || ((process.env.VERCEL||process.env.NETLIFY) ? '/tmp/data.json' : path.join(ROOT, 'data.json'));
+const UPLOAD_DIR = process.env.UPLOAD_DIR || ((process.env.VERCEL||process.env.NETLIFY) ? '/tmp/uploads' : path.join(ROOT, 'uploads'));
 const MAX_FILE = 20 * 1024 * 1024;
 const ALLOWED_EXT = ['.pdf','.doc','.docx','.xls','.xlsx','.ppt','.pptx','.jpg','.jpeg','.png','.gif','.webp','.bmp','.zip','.rar','.7z'];
 
