@@ -5,113 +5,222 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>快印小店</title>
 <style>
-*{box-sizing:border-box} body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6f8;color:#222}
-.wrap{max-width:640px;margin:0 auto;padding:16px 14px 48px}
-h1{font-size:26px;margin:8px 0 2px} .sub{color:#666;font-size:13px;margin-bottom:14px}
-.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-.card h2{font-size:16px;margin:0 0 12px}
-label{display:block;font-size:13px;color:#555;margin:12px 0 5px}
-select,input,textarea{width:100%;padding:11px;border:1px solid #d8dde3;border-radius:9px;font-size:15px;background:#fff}
+*{box-sizing:border-box}
+:root{--ink:#211d18;--muted:#756c60;--line:#e4dacb;--card:#fffdf8;--accent:#1677ff;--price:#d84315}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#faf6ee;color:var(--ink)}
+.cmyk{display:flex;height:8px}.cmyk i{flex:1}.cmyk i:nth-child(1){background:#00a3d9}.cmyk i:nth-child(2){background:#e6007e}.cmyk i:nth-child(3){background:#ffd400}.cmyk i:nth-child(4){background:#1a1a1a}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 18px 40px}
+h1{font-size:44px;line-height:1.1;margin:4px 0 8px;letter-spacing:.02em}
+.sub{color:var(--muted);font-size:15px;line-height:1.7;margin-bottom:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 2px 10px rgba(90,70,40,.05)}
+.card h2{font-size:19px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-size:15px;flex:none}
+label{display:block;font-size:13px;color:#5f574c;margin:14px 0 6px}
+select,input,textarea{width:100%;padding:11px;border:1px solid #d8cdbb;border-radius:10px;font-size:15px;background:#fff;color:var(--ink)}
 .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid #d8dde3;border-radius:999px;padding:8px 13px;font-size:14px;cursor:pointer;background:#fff}
-.chip.on{background:#1677ff;color:#fff;border-color:#1677ff}
-.products{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.prod{border:1.5px solid #d8dde3;border-radius:11px;padding:11px;cursor:pointer}
-.prod.on{border-color:#1677ff;background:#eef5ff}
-.prod b{display:block;font-size:15px}.prod span{color:#e65100;font-size:13px}
-button{width:100%;padding:14px;border:0;border-radius:11px;background:#1677ff;color:#fff;font-size:16px;cursor:pointer;margin-top:16px}
-button.ghost{background:#fff;color:#1677ff;border:1px solid #1677ff}
+.chip{border:1px solid #d8cdbb;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;background:#fff;user-select:none}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.prod{border:1.5px solid #ddd2bf;border-radius:13px;padding:13px;cursor:pointer;background:#fff}
+.prod.on{border-color:var(--accent);background:#eef5ff;box-shadow:0 0 0 1px var(--accent) inset}
+.prod b{display:block;font-size:16px;margin-bottom:3px}
+.prod .desc{display:block;color:var(--muted);font-size:12px;line-height:1.5;min-height:18px}
+.prod .pr{color:var(--price);font-size:13px;font-weight:600}
+.drop{border:2px dashed #c9b995;border-radius:14px;padding:30px 16px;text-align:center;background:#fffaf0;cursor:pointer;transition:.15s}
+.drop.over{border-color:var(--accent);background:#eef5ff}
+.drop .big{font-size:17px;font-weight:600;margin-bottom:6px}
+.drop .small{color:var(--muted);font-size:13px;line-height:1.7}
+.qtyGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.qtyBox{border:1.5px solid #ddd2bf;border-radius:13px;padding:13px;background:#fff;cursor:pointer}
+.qtyBox.on{border-color:var(--accent);background:#eef5ff;box-shadow:0 0 0 1px var(--accent) inset}
+.qtyBox .qt{font-weight:700;font-size:15px;margin-bottom:10px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:40px;height:42px;flex:none;padding:0;margin:0;font-size:20px;border-radius:10px;background:#fff;color:var(--ink);border:1px solid #d8cdbb}
+.stepper input{text-align:center;font-size:17px;font-weight:600}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.quick .chip{padding:5px 11px;font-size:13px}
+.qtyBox:not(.on) .stepper,.qtyBox:not(.on) .quick{opacity:.45}
+button{width:100%;padding:14px;border:0;border-radius:11px;background:var(--accent);color:#fff;font-size:16px;cursor:pointer;margin-top:16px}
+button:disabled{background:#b9c4cf;cursor:not-allowed}
+button.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
 button.small{width:auto;padding:7px 12px;font-size:13px;margin:0}
 button.danger{background:#fff;color:#c62828;border:1px solid #ef9a9a}
-.total{font-size:20px;font-weight:700;color:#e65100}
-.hint{font-size:12px;color:#888;margin-top:6px;line-height:1.6}
-.msg{padding:12px;border-radius:10px;margin-top:12px;font-size:14px;line-height:1.7;display:none;word-break:break-all}
+.hint{font-size:12.5px;color:#8a7f6e;margin-top:8px;line-height:1.7}
+.msg{padding:14px;border-radius:12px;margin-top:14px;font-size:14px;line-height:1.8;display:none;word-break:break-word}
 .msg.ok{background:#e8f5e9;display:block}.msg.err{background:#fdecea;display:block}
-.order{border:1px solid #e3e7ec;border-radius:11px;padding:12px;margin-bottom:10px;font-size:13px;line-height:1.8;word-break:break-all}
+.summary{position:sticky;top:16px}
+.summary h2{font-size:17px}
+.sumLine{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;color:#5f574c;line-height:1.9}
+.sumLine b{color:var(--ink);text-align:right;word-break:break-word}
+.totalRow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-top:1px dashed var(--line);margin-top:12px;padding-top:12px}
+.total{font-size:30px;font-weight:800;color:var(--price);white-space:nowrap}
+#priceDetail{font-size:12.5px;color:#8a7f6e;line-height:1.7;margin-top:6px;word-break:break-word}
+.payBox{text-align:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 14px;margin-top:14px}
+.payBox img,.payBox svg{width:190px;height:190px;max-width:70vw;object-fit:contain;background:#fff}
+.payBox .payTitle{font-size:17px;font-weight:700;margin-bottom:4px}
+.payBox .payAmt{font-size:24px;font-weight:800;color:var(--price)}
+.paidBadge{display:inline-block;background:#2e7d32;color:#fff;border-radius:999px;padding:3px 14px;font-weight:700}
+.unpaidBadge{display:inline-block;background:#fff3e0;color:#e65100;border-radius:999px;padding:3px 14px;font-weight:700}
+.order{border:1px solid #e3d9c8;border-radius:12px;padding:13px;margin-bottom:10px;font-size:13.5px;line-height:1.85;word-break:break-word;background:#fff}
 .order .st{float:right;background:#fff3e0;color:#e65100;border-radius:999px;padding:1px 10px;font-size:12px}
 .order .acts{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
-.hidden{display:none} a{color:#1677ff}
+.hidden{display:none!important}
+a{color:var(--accent)}
+footer{color:#8a7f6e;font-size:13px;line-height:1.8;border-top:1px solid var(--line);padding-top:16px;margin-top:6px}
+.loadErr{text-align:center;padding:26px 10px;color:#c62828;font-size:16px}
+.loadErr button{width:auto;padding:11px 34px;background:var(--ink)}
+.qrPreview{width:170px;height:170px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#fff}
+@media (max-width:860px){
+  .wrap{padding:20px 14px 190px}
+  h1{font-size:36px}
+  .layout{display:block}
+  .products{grid-template-columns:1fr 1fr}
+  .qtyGrid{grid-template-columns:1fr}
+  .summary{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:50;margin:0;border-radius:16px 16px 0 0;
+    border-left:0;border-right:0;border-bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    box-shadow:0 -4px 18px rgba(60,45,20,.16);background:#fffdf8}
+  .summary h2,.summary .sumLine{display:none}
+  .summary .totalRow{border-top:0;margin:0;padding:0;align-items:center}
+  .summary .total{font-size:25px}
+  .summary #priceDetail{margin-top:2px;font-size:12px;line-height:1.5}
+  .summary #submitBtn{width:auto;flex:none;margin:0;padding:13px 20px;font-size:15px;white-space:nowrap}
+  .sumMain{min-width:0;flex:1}
+  .sumFlex{display:flex;align-items:center;gap:12px}
+}
+@media (min-width:861px){.sumFlex{display:block}}
 </style>
 </head>
 <body>
+<div class="cmyk"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
   <h1 id="shopName">快印小店</h1>
-  <div class="sub">上传文件在线下单 · 取件时付款 · 演示样板，店名价目可在商家后台修改</div>
+  <div class="sub">上传文件 · 标明需求 · 选好取件时间，直接提交到店里，扫码付款，照单打印。</div>
+  <div id="loadError" class="card loadErr hidden">加载失败，请检查网络后重试。<br><button onclick="location.reload()">重新加载</button></div>
 
   <div id="customerView">
-    <div class="card">
-      <h2>1. 上传要打印的文件</h2>
-      <input type="file" id="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp,.bmp,.zip,.rar,.7z">
-      <div class="hint">支持 PDF、Word、Excel、PPT、图片、压缩包，最大 20MB。PDF 会自动读取页数。</div>
-      <div class="hint" id="fileInfo"></div>
-    </div>
+    <div class="layout">
+      <div>
+        <div class="card">
+          <h2><span class="num">1</span>上传要打印的文件</h2>
+          <div class="drop" id="dropZone">
+            <div class="big">点击选择文件，或把文件拖到这里</div>
+            <div class="small">支持 PDF、Word、Excel、PPT、图片、压缩包，最大 20MB<br>PDF 会自动读取页数</div>
+          </div>
+          <input type="file" id="file" class="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp,.bmp,.zip,.rar,.7z">
+          <div class="hint" id="fileInfo"></div>
+        </div>
 
-    <div class="card">
-      <h2>2. 选打印类型和规格</h2>
-      <div class="products" id="products"></div>
-      <div id="customBox" class="hidden">
-        <label>填写你的需求（商家报价后通知你）</label>
-        <textarea id="customDesc" rows="3" placeholder="例如：KT板写真 60x90cm 一块，覆膜"></textarea>
-      </div>
-      <label>计价方式</label>
-      <div class="chips" id="modeChips">
-        <div class="chip on" data-v="sheet">按张</div>
-        <div class="chip" data-v="copy">按份（每份多页）</div>
-      </div>
-      <div class="row">
-        <div><label id="qtyLabel">数量（张）</label><input type="number" id="quantity" value="100" min="1"></div>
-        <div id="pagesBox" class="hidden"><label>每份页数</label><input type="number" id="pages" value="1" min="1"></div>
-      </div>
-      <div class="row">
-        <div><label>尺寸</label><select id="size"></select></div>
-        <div><label>颜色</label><select id="color"></select></div>
-      </div>
-      <div class="row">
-        <div><label>纸张</label><select id="paper"></select></div>
-        <div><label>单双面</label><select id="sides"></select></div>
-      </div>
-      <label>工艺（可多选）</label>
-      <div class="chips" id="craftChips"></div>
-      <div class="hint">批量折扣：满50张95折 · 满100张9折 · 满500张85折 · 满1000张8折</div>
-    </div>
+        <div class="card">
+          <h2><span class="num">2</span>选打印类型和规格</h2>
+          <div class="products" id="products"></div>
+          <div id="customBox" class="hidden">
+            <label>填写你的需求（商家确认报价后扫码付款）</label>
+            <textarea id="customDesc" rows="3" placeholder="例如：KT板写真 60x90cm 一块，覆膜"></textarea>
+          </div>
+          <label>文件共多少页</label>
+          <input type="number" id="pages" value="1" min="1">
+          <label>数量（按张 / 按份二选一）</label>
+          <div class="qtyGrid">
+            <div class="qtyBox on" id="sheetBox">
+              <div class="qt">按张</div>
+              <div class="stepper">
+                <button type="button" data-step="sheet,-100">−</button>
+                <input type="number" id="sheetQty" value="500" min="1" placeholder="张数">
+                <button type="button" data-step="sheet,100">+</button>
+              </div>
+              <div class="quick" id="sheetQuick"></div>
+            </div>
+            <div class="qtyBox" id="copyBox">
+              <div class="qt">按份（每份为整个文件）</div>
+              <div class="stepper">
+                <button type="button" data-step="copy,-1">−</button>
+                <input type="number" id="copyQty" value="" min="1" placeholder="份数">
+                <button type="button" data-step="copy,1">+</button>
+              </div>
+              <div class="quick" id="copyQuick"></div>
+            </div>
+          </div>
+          <div class="row">
+            <div><label>尺寸</label><select id="size"></select></div>
+            <div><label>颜色</label><select id="color"></select></div>
+          </div>
+          <div id="customSizeBox" class="hidden">
+            <label>自己填尺寸</label>
+            <input id="customSize" placeholder="例如：60x90cm">
+          </div>
+          <div class="row">
+            <div><label>纸张</label><select id="paper"></select></div>
+            <div><label>单双面</label><select id="sides"></select></div>
+          </div>
+          <label>工艺（可多选）</label>
+          <div class="chips" id="craftChips"></div>
+          <div class="hint">批量折扣：满100九五折 · 满500九折 · 满1000八五折 · 满5000八折</div>
+        </div>
 
-    <div class="card">
-      <h2>3. 时效、取货和联系方式</h2>
-      <label>时效</label>
-      <div class="chips" id="rushChips">
-        <div class="chip on" data-v="0">普通时效</div>
-        <div class="chip" data-v="1">加急（+30%）</div>
-      </div>
-      <label>取货方式</label>
-      <div class="chips" id="deliveryChips">
-        <div class="chip on" data-v="0">到店自取</div>
-        <div class="chip" data-v="1">同城配送（+¥12）</div>
-      </div>
-      <label>取件日期时间</label>
-      <input type="datetime-local" id="pickupTime">
-      <div class="row">
-        <div><label>姓名</label><input id="name" placeholder="你的姓名"></div>
-        <div><label>电话</label><input id="phone" inputmode="tel" placeholder="11位手机号"></div>
-      </div>
-      <label>备注（可选）</label>
-      <input id="note" placeholder="例如：裁切到名片尺寸">
-      <div style="margin-top:16px">预计总价：<span class="total" id="totalText">¥0</span>
-        <div class="hint" id="priceDetail"></div></div>
-      <button id="submitBtn">直接提交到店里</button>
-      <div class="msg" id="submitMsg"></div>
-    </div>
+        <div class="card">
+          <h2><span class="num">3</span>时效、取货和联系方式</h2>
+          <label>时效</label>
+          <div class="chips" id="rushChips">
+            <div class="chip on" data-v="0">正常</div>
+            <div class="chip" data-v="1">加急 +30%</div>
+          </div>
+          <label>取货方式</label>
+          <div class="chips" id="deliveryChips">
+            <div class="chip on" data-v="0">到店取</div>
+            <div class="chip" data-v="1">配送 +¥12</div>
+          </div>
+          <label>取件日期</label>
+          <div class="chips" id="dateChips">
+            <div class="chip" data-days="0">今天</div>
+            <div class="chip on" data-days="1">明天</div>
+            <div class="chip" data-days="2">后天</div>
+          </div>
+          <input type="date" id="pickupDate" style="margin-top:10px">
+          <label>取件时间</label>
+          <div class="chips" id="timeChips"></div>
+          <input type="time" id="pickupClock" value="15:30" style="margin-top:10px">
+          <div class="hint" id="pickupEcho"></div>
+          <div class="row">
+            <div><label>姓名</label><input id="name" placeholder="你的姓名"></div>
+            <div><label>电话</label><input id="phone" inputmode="tel" placeholder="11位手机号"></div>
+          </div>
+          <label>备注（可选）</label>
+          <input id="note" placeholder="例如：裁切到名片尺寸">
+          <div class="msg" id="submitMsg"></div>
+        </div>
 
-    <div class="card">
-      <h2>查订单</h2>
-      <div class="row">
-        <input id="lookupCode" placeholder="订单号">
-        <input id="lookupPhone" inputmode="tel" placeholder="下单电话">
+        <div class="card">
+          <h2>查订单</h2>
+          <div class="row">
+            <input id="lookupCode" placeholder="订单号">
+            <input id="lookupPhone" inputmode="tel" placeholder="下单电话">
+          </div>
+          <button class="ghost" id="lookupBtn">查询报价 / 状态 / 付款 / 取件时间</button>
+          <div class="msg" id="lookupMsg"></div>
+        </div>
+
+        <footer>
+          样板演示：顾客上传文件并标明需求后直接提交，扫码付款（备注订单号），商家后台收到文件照单打印，顾客按选好的时间到店取件。店名、价目、库存、收款码都能在商家后台改成自家的；正式版可再加新订单消息提醒。
+          <div style="text-align:center;margin-top:10px"><a href="#" id="toAdmin">商家入口</a></div>
+        </footer>
       </div>
-      <button class="ghost" id="lookupBtn">查询报价 / 状态 / 取件时间</button>
-      <div class="msg" id="lookupMsg"></div>
+
+      <aside class="card summary" id="summaryCard">
+        <h2>订单汇总</h2>
+        <div class="sumFlex">
+          <div class="sumMain">
+            <div class="sumLine"><span>打印类型</span><b id="sumProduct">—</b></div>
+            <div class="sumLine"><span>数量</span><b id="sumQty">—</b></div>
+            <div class="sumLine"><span>取件时间</span><b id="sumPickup">—</b></div>
+            <div class="totalRow"><span>预计总价</span><span class="total" id="totalText">¥0.00</span></div>
+            <div id="priceDetail">上传文件后显示预估价格</div>
+          </div>
+          <button id="submitBtn">直接提交到店里</button>
+        </div>
+      </aside>
     </div>
-    <div class="hint" style="text-align:center"><a href="#" id="toAdmin">商家入口</a></div>
   </div>
 
   <div id="adminView" class="hidden">
@@ -131,6 +240,13 @@ button.danger{background:#fff;color:#c62828;border:1px solid #ef9a9a}
         <div id="priceList"></div>
       </div>
       <div class="card">
+        <h2>收款码（微信 / 支付宝）</h2>
+        <div id="qrAdminBox"></div>
+        <label>上传收款码图片（PNG/JPG/WebP/GIF，≤5MB）</label>
+        <input type="file" id="qrFile" accept="image/png,image/jpeg,image/webp,image/gif">
+        <div class="hint">未上传时顾客页显示演示占位码。上传后提交成功页和查单页显示你的收款码，顾客扫码付款并备注订单号。</div>
+      </div>
+      <div class="card">
         <h2>纸张库存</h2>
         <div id="stockList"></div>
         <div class="row" style="margin-top:10px">
@@ -138,7 +254,7 @@ button.danger{background:#fff;color:#c62828;border:1px solid #ef9a9a}
           <input id="newStockQty" type="number" placeholder="数量">
           <button class="small" id="addStock">添加</button>
         </div>
-        <div class="hint">订单进入「制作中」时自动按订单张数扣对应纸张库存；取消/退回待处理时自动退回。库存不足会提示且不能进入制作中。</div>
+        <div class="hint">订单进入「制作中」时自动按订单张数扣对应纸张库存；取消/退回时自动退回。库存不足会提示且不能进入制作中。</div>
       </div>
       <div class="card">
         <h2>订单</h2>
@@ -154,37 +270,81 @@ button.danger{background:#fff;color:#c62828;border:1px solid #ef9a9a}
 <script>
 let S=null, productId=null, mode='sheet', rush=false, delivery=false, crafts=new Set(), fileData=null, pdfPages=null;
 const $=id=>document.getElementById(id);
-const money=n=>n==null?'待报价':'¥'+Number(n).toFixed(2);
+const money=n=>n==null?'待商家报价':'¥'+Number(n).toFixed(2);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(path,opt={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opt});
   const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||'请求失败'); return d;}
 function chips(id,cb){$(id).addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;
-  [...$(id).children].forEach(x=>x.classList.remove('on'));c.classList.add('on');cb(c.dataset.v);});}
+  [...$(id).children].forEach(x=>x.classList.remove('on'));c.classList.add('on');cb(c);});}
+
+/* 收款码：商家已上传显示真码，未上传显示演示占位码 */
+function placeholderQr(){
+  let cells='';
+  let seed=42; const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+  for(let y=0;y<21;y++)for(let x=0;x<21;x++){
+    const corner=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);
+    if(!corner&&rnd()>0.52)cells+=`<rect x="${x*10}" y="${y*10}" width="10" height="10"/>`;
+  }
+  const eye=(x,y)=>`<rect x="${x}" y="${y}" width="70" height="70"/><rect x="${x+10}" y="${y+10}" width="50" height="50" fill="#fff"/><rect x="${x+20}" y="${y+20}" width="30" height="30"/>`;
+  return `<svg viewBox="0 0 210 210" role="img" aria-label="演示占位收款码"><rect width="210" height="210" fill="#fff"/><g fill="#222">${cells}${eye(0,0)}${eye(140,0)}${eye(0,140)}</g></svg>`;
+}
+function payBlock(qr,orderNo,amount,paid){
+  if(paid)return `<div class="payBox"><div class="payTitle">付款状态</div><span class="paidBadge">已付款</span>
+    <div class="hint">订单号 ${esc(orderNo)}，商家已确认收款。</div></div>`;
+  const img=qr&&qr.dataUrl?`<img src="${qr.dataUrl}" alt="商家收款码">`:placeholderQr();
+  const demo=qr&&qr.dataUrl?'':'<div class="hint">演示占位码，商家后台上传收款码后显示真码</div>';
+  return `<div class="payBox"><div class="payTitle">微信 / 支付宝扫码付</div>
+    ${amount!=null?`<div class="payAmt">${money(amount)}</div>`:'<div class="hint">商家确认报价后按报价金额付款</div>'}
+    ${img}${demo}
+    <div>付款时请备注订单号：<b>${esc(orderNo)}</b></div>
+    <div class="hint">付完凭订单号+电话查单，商家确认后显示「已付款」。</div></div>`;
+}
 
 async function loadState(){
-  S=await api('/api/state');
+  try{
+    S=await api('/api/state');
+    $('loadError').classList.add('hidden');
+  }catch(e){ $('loadError').classList.remove('hidden'); return; }
   $('shopName').textContent=S.shopName; document.title=S.shopName;
+  if(!productId)productId=S.products[0].id;
   $('products').innerHTML=S.products.map(p=>
-    `<div class="prod ${p.id===productId?'on':''}" data-id="${p.id}"><b>${p.name}</b><span>${p.custom?'商家报价':'¥'+p.price.toFixed(2)+'/'+p.unit+'起'}</span></div>`).join('');
-  if(!productId) productId=S.products[0].id;
+    `<div class="prod ${p.id===productId?'on':''}" data-id="${p.id}"><b>${esc(p.name)}</b>
+     <span class="desc">${esc(p.desc||'')}</span>
+     <span class="pr">${p.custom?'商家确认报价':'¥'+Number(p.price).toFixed(2)+'/'+esc(p.unit)+'起'}</span></div>`).join('');
   document.querySelectorAll('.prod').forEach(el=>el.onclick=()=>{productId=el.dataset.id;renderProducts();calc();});
-  const fill=(id,list)=>{const v=$(id).value;$(id).innerHTML=list.map(o=>`<option value="${o.id}">${o.label}</option>`).join('');if(v)$(id).value=v;};
-  fill('size',S.options.sizes);fill('color',S.options.colors);fill('paper',S.options.papers);fill('sides',S.options.sides);
-  $('craftChips').innerHTML=S.options.crafts.map(c=>`<div class="chip ${crafts.has(c.id)?'on':''}" data-v="${c.id}">${c.label} +¥${c.add}</div>`).join('');
+  const fill=(id,list,def)=>{const v=$(id).value||def;$(id).innerHTML=list.map(o=>`<option value="${o.id}">${esc(o.label)}</option>`).join('');$(id).value=v;};
+  fill('size',S.options.sizes,'a4');fill('color',S.options.colors,'color');
+  fill('paper',S.options.papers,'标准纸');fill('sides',S.options.sides,'single');
+  $('craftChips').innerHTML=S.options.crafts.map(c=>
+    `<div class="chip ${crafts.has(c.id)?'on':''}" data-v="${esc(c.id)}">${esc(c.label)} +¥${Number(c.add).toFixed(2)}</div>`).join('');
   renderProducts();calc();
 }
 function renderProducts(){
+  if(!S)return;
   document.querySelectorAll('.prod').forEach(el=>el.classList.toggle('on',el.dataset.id===productId));
   const p=S.products.find(x=>x.id===productId);
   $('customBox').classList.toggle('hidden',!p.custom);
-  $('qtyLabel').textContent=mode==='copy'?'份数':'数量（'+p.unit+'）';
+  $('sumProduct').textContent=p.name;
 }
+function qtyVal(){return parseInt(mode==='sheet'?$('sheetQty').value:$('copyQty').value)||0;}
 function calc(){
   if(!S)return;
   const p=S.products.find(x=>x.id===productId);
-  const qty=Math.max(1,parseInt($('quantity').value)||1);
-  const pages=Math.max(1,parseInt($('pages').value)||1);
+  const qty=qtyVal(), pages=Math.max(1,parseInt($('pages').value)||1);
   const units=mode==='copy'?qty*pages:qty;
-  if(p.custom){$('totalText').textContent='待商家报价';$('priceDetail').textContent='提交后商家报价，凭订单号+电话查询。';return;}
+  $('sumQty').textContent=qty?(mode==='copy'?`${qty}份 × ${pages}页 = ${units}`:`${qty}${p.unit}`):'待填写';
+  updatePickupEcho();
+  if(!fileData){
+    $('totalText').textContent='¥0.00';
+    $('priceDetail').textContent='上传文件后显示预估价格';
+    return;
+  }
+  if(p.custom){
+    $('totalText').textContent='待商家报价';
+    $('priceDetail').textContent='提交后商家确认报价，再扫码付款（备注订单号）。';
+    return;
+  }
+  if(!qty){$('totalText').textContent='¥0.00';$('priceDetail').textContent='请填写数量';return;}
   const o=S.options, f=(l,id)=>l.find(x=>x.id===id)||l[0];
   const craftAdd=[...crafts].reduce((a,id)=>a+(o.crafts.find(c=>c.id===id)||{add:0}).add,0);
   const unit=p.price*f(o.sizes,$('size').value).mult*f(o.colors,$('color').value).mult
@@ -193,58 +353,144 @@ function calc(){
   const disc=o.discounts.find(d=>units>=d.min); const rate=disc?disc.rate:0;
   sub*=1-rate; if(rush)sub*=1+o.rushRate;
   const total=sub+(delivery?o.deliveryFee:0);
+  const discName={0.05:'九五折',0.1:'九折',0.15:'八五折',0.2:'八折'}[rate]||'';
   $('totalText').textContent=money(total);
-  $('priceDetail').textContent=`共${units}${p.unit} · 单价约¥${unit.toFixed(2)}`+(rate?` · 批量折扣${(10-rate*10)}折`:'')
-    +(rush?' · 含加急+30%':'')+(delivery?' · 含配送¥12':'')+' · 取件时付款（最终以店里复算为准）';
+  $('priceDetail').textContent=`共${units}${p.unit} · 单价约¥${unit.toFixed(2)}`
+    +(discName?` · 批量${discName}`:'')+(rush?' · 含加急+30%':'')+(delivery?' · 含配送¥12':'')
+    +' · 扫码付款备注订单号（最终以店里复算为准）';
 }
-['quantity','pages','size','color','paper','sides'].forEach(id=>$(id).addEventListener('input',calc));
-chips('modeChips',v=>{mode=v;$('pagesBox').classList.toggle('hidden',v!=='copy');renderProducts();calc();});
-chips('rushChips',v=>{rush=v==='1';calc();});
-chips('deliveryChips',v=>{delivery=v==='1';calc();});
+
+/* 数量：按张/按份互斥，切换清空另一边 */
+function setMode(m){
+  if(mode===m)return;
+  mode=m;
+  if(m==='sheet')$('copyQty').value='';else $('sheetQty').value='';
+  $('sheetBox').classList.toggle('on',m==='sheet');
+  $('copyBox').classList.toggle('on',m==='copy');
+  calc();
+}
+$('sheetBox').addEventListener('click',()=>setMode('sheet'));
+$('copyBox').addEventListener('click',()=>setMode('copy'));
+$('sheetQuick').innerHTML=[100,500,1000,5000].map(n=>`<div class="chip" data-q="${n}">${n}张</div>`).join('');
+$('copyQuick').innerHTML=[1,2,5,10].map(n=>`<div class="chip" data-q="${n}">${n}份</div>`).join('');
+$('sheetQuick').addEventListener('click',e=>{const c=e.target.closest('[data-q]');if(!c)return;setMode('sheet');$('sheetQty').value=c.dataset.q;calc();});
+$('copyQuick').addEventListener('click',e=>{const c=e.target.closest('[data-q]');if(!c)return;setMode('copy');$('copyQty').value=c.dataset.q;calc();});
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=e=>{
+  e.stopPropagation();
+  const [m,delta]=b.dataset.step.split(','); setMode(m);
+  const input=m==='sheet'?$('sheetQty'):$('copyQty');
+  const cur=parseInt(input.value)||0;
+  input.value=Math.max(1,cur+parseInt(delta)); calc();
+});
+['sheetQty','copyQty','pages','size','color','paper','sides'].forEach(id=>$(id).addEventListener('input',()=>{
+  if(id==='sheetQty'&&$('sheetQty').value)setMode('sheet');
+  if(id==='copyQty'&&$('copyQty').value)setMode('copy');
+  $('customSizeBox').classList.toggle('hidden',$('size').value!=='custom');
+  calc();
+}));
+chips('rushChips',c=>{rush=c.dataset.v==='1';calc();});
+chips('deliveryChips',c=>{delivery=c.dataset.v==='1';calc();});
 $('craftChips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;
   crafts.has(c.dataset.v)?crafts.delete(c.dataset.v):crafts.add(c.dataset.v);
   c.classList.toggle('on');calc();});
 
-$('file').addEventListener('change',async e=>{
-  const f=e.target.files[0]; fileData=null; pdfPages=null;
-  if(!f){$('fileInfo').textContent='';return;}
-  if(f.size>20*1024*1024){$('fileInfo').textContent='文件超过20MB，请压缩后再传。';e.target.value='';return;}
+/* 取件日期时间 */
+function fmtDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function setPickupDays(days){
+  const d=new Date(); d.setDate(d.getDate()+days);
+  $('pickupDate').value=fmtDate(d); updatePickupEcho();
+}
+function pickupText(){
+  if(!$('pickupDate').value||!$('pickupClock').value)return '';
+  const today=fmtDate(new Date());
+  const tmr=new Date();tmr.setDate(tmr.getDate()+1);
+  const dat=new Date();dat.setDate(dat.getDate()+2);
+  const day=$('pickupDate').value===today?'今天':$('pickupDate').value===fmtDate(tmr)?'明天':
+    $('pickupDate').value===fmtDate(dat)?'后天':$('pickupDate').value;
+  return `${day} ${$('pickupClock').value}`;
+}
+function updatePickupEcho(){
+  const t=pickupText();
+  $('pickupEcho').textContent=t?`取件时间：${t}（${$('pickupDate').value} ${$('pickupClock').value}）`:'';
+  $('sumPickup').textContent=t||'—';
+}
+chips('dateChips',c=>setPickupDays(parseInt(c.dataset.days)));
+$('pickupDate').addEventListener('input',()=>{
+  const v=$('pickupDate').value;
+  document.querySelectorAll('#dateChips .chip').forEach(c=>{
+    const d=new Date();d.setDate(d.getDate()+parseInt(c.dataset.days));
+    c.classList.toggle('on',fmtDate(d)===v);
+  });
+  updatePickupEcho();
+});
+const TIMES=['09:00','10:30','12:00','14:00','15:30','17:00','18:30','20:00'];
+$('timeChips').innerHTML=TIMES.map(t=>`<div class="chip ${t==='15:30'?'on':''}" data-t="${t}">${t}</div>`).join('');
+chips('timeChips',c=>{$('pickupClock').value=c.dataset.t;updatePickupEcho();});
+$('pickupClock').addEventListener('input',()=>{
+  document.querySelectorAll('#timeChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.t===$('pickupClock').value));
+  updatePickupEcho();
+});
+setPickupDays(1);
+
+/* 上传（点击 + 拖拽） */
+const drop=$('dropZone');
+drop.onclick=()=>$('file').click();
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)handleFile(f);});
+$('file').addEventListener('change',e=>{if(e.target.files[0])handleFile(e.target.files[0]);});
+async function handleFile(f){
+  fileData=null; pdfPages=null;
+  if(f.size>20*1024*1024){$('fileInfo').textContent='文件超过20MB，请压缩后再传。';$('file').value='';calc();return;}
   const buf=await f.arrayBuffer();
   if(f.name.toLowerCase().endsWith('.pdf')){
     const s=new TextDecoder('latin1').decode(buf);
     const m=s.match(/\/Type\s*\/Page(?![s\w])/g);
     pdfPages=m?m.length:null;
-    if(pdfPages){$('pages').value=pdfPages;
-      if(mode==='sheet'){$('quantity').value=pdfPages;}
-      $('fileInfo').textContent=`已选 ${f.name}（${(f.size/1024).toFixed(0)}KB），PDF 共 ${pdfPages} 页，已自动填入。`;}
+    if(pdfPages)$('pages').value=pdfPages;
   }
-  if(!pdfPages)$('fileInfo').textContent=`已选 ${f.name}（${(f.size/1024).toFixed(0)}KB）`;
+  $('fileInfo').innerHTML=`已选 <b>${esc(f.name)}</b>（${(f.size/1024).toFixed(0)}KB）`
+    +(pdfPages?`，PDF 共 ${pdfPages} 页，已自动填入「文件共多少页」。`:'')
+    +' <a href="#" id="removeFile">移除</a>';
+  $('removeFile').onclick=e=>{e.preventDefault();fileData=null;pdfPages=null;$('file').value='';$('fileInfo').textContent='';calc();};
   let bin='';const bytes=new Uint8Array(buf);
   for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode(...bytes.subarray(i,i+32768));
   fileData={name:f.name,dataBase64:btoa(bin)};calc();
-});
+}
 
 $('submitBtn').onclick=async()=>{
   const m=$('submitMsg');m.className='msg';
+  const p=S&&S.products.find(x=>x.id===productId);
+  if(p&&!p.custom&&!fileData){m.className='msg err';m.textContent='请先上传要打印的文件，上传后显示预估价格。';m.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  if(!qtyVal()){m.className='msg err';m.textContent='请填写数量（按张或按份）。';m.scrollIntoView({behavior:'smooth',block:'center'});return;}
   try{
     const d=await api('/api/orders',{method:'POST',body:JSON.stringify({
-      productId,customDesc:$('customDesc').value,mode,quantity:$('quantity').value,pages:$('pages').value,
-      size:$('size').value,color:$('color').value,paper:$('paper').value,sides:$('sides').value,
-      crafts:[...crafts],rush,delivery,pickupTime:$('pickupTime').value,
+      productId,customDesc:$('customDesc').value,mode,quantity:qtyVal(),pages:$('pages').value,
+      size:$('size').value,customSize:$('customSize').value,color:$('color').value,
+      paper:$('paper').value,sides:$('sides').value,
+      crafts:[...crafts],rush,delivery,
+      pickupTime:$('pickupDate').value&&$('pickupClock').value?$('pickupDate').value+'T'+$('pickupClock').value:'',
       name:$('name').value,phone:$('phone').value,note:$('note').value,file:fileData})});
     m.className='msg ok';
-    m.innerHTML=`✅ ${d.message}<br>订单号：<b>${d.orderNo}</b>（请截图保存）<br>总价：<b>${money(d.total)}</b>，取件时付款。`;
+    m.innerHTML=`✅ ${esc(d.message)}<br>订单号：<b>${esc(d.orderNo)}</b>（请截图保存）<br>总价：<b>${money(d.total)}</b>`
+      +(d.pickupTime?`<br>取件时间：${esc(d.pickupTime.replace('T',' '))}`:'')
+      +payBlock(d.paymentQr,d.orderNo,d.total,d.paid);
     $('lookupCode').value=d.orderNo;$('lookupPhone').value=$('phone').value;
-  }catch(err){m.className='msg err';m.textContent=err.message;}
+    m.scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(err){m.className='msg err';m.textContent=err.message;m.scrollIntoView({behavior:'smooth',block:'center'});}
 };
 $('lookupBtn').onclick=async()=>{
   const m=$('lookupMsg');m.className='msg';
   try{
     const d=await api(`/api/orders/lookup?code=${encodeURIComponent($('lookupCode').value)}&phone=${encodeURIComponent($('lookupPhone').value)}`);
+    const amt=d.quotedPrice!=null?d.quotedPrice:d.total;
     m.className='msg ok';
-    m.innerHTML=`订单 ${d.orderNo}<br>${d.productName}${d.customDesc?'：'+d.customDesc:''} · 共${d.totalUnits} · ${d.paper}<br>`+
-      `状态：<b>${d.status}</b> · 总价：<b>${money(d.quotedPrice!=null?d.quotedPrice:d.total)}</b>（取件时付款）`+
-      (d.pickupTime?`<br>取件时间：${d.pickupTime.replace('T',' ')}`:'')+(d.delivery?'<br>同城配送':'<br>到店自取');
+    m.innerHTML=`订单 ${esc(d.orderNo)}<br>${esc(d.productName)}${d.customDesc?'：'+esc(d.customDesc):''} · 共${d.totalUnits} · ${esc(d.paper)}`
+      +(d.customSize?` · 尺寸 ${esc(d.customSize)}`:'')+`<br>状态：<b>${esc(d.status)}</b> · 总价：<b>${money(amt)}</b> · `
+      +(d.paid?'<span class="paidBadge">已付款</span>':'<span class="unpaidBadge">未付款</span>')
+      +(d.pickupTime?`<br>取件时间：${esc(d.pickupTime.replace('T',' '))}`:'')
+      +(d.delivery?'<br>同城配送':'<br>到店取')
+      +payBlock(d.paymentQr,d.orderNo,amt,d.paid);
   }catch(err){m.className='msg err';m.textContent=err.message;}
 };
 
@@ -265,22 +511,30 @@ function renderAdmin(d){
   $('loginCard').classList.add('hidden');$('adminPanel').classList.remove('hidden');
   $('shopNameInput').value=d.shopName;
   $('priceList').innerHTML=d.products.filter(p=>!p.custom).map(p=>
-    `<div class="row" style="margin-bottom:8px;align-items:center"><span style="flex:1">${p.name}（¥/${p.unit}）</span>
+    `<div class="row" style="margin-bottom:8px;align-items:center"><span style="flex:1">${esc(p.name)}（¥/${esc(p.unit)}）</span>
      <input type="number" step="0.01" min="0" value="${p.price}" id="price-${p.id}" style="flex:1">
      <button class="small" onclick="savePrice('${p.id}')">改价</button></div>`).join('');
+  $('qrAdminBox').innerHTML=d.paymentQr&&d.paymentQr.dataUrl
+    ?`<img class="qrPreview" src="${d.paymentQr.dataUrl}" alt="当前收款码">
+      <div class="hint">当前收款码：${esc(d.paymentQr.name||'')}，顾客扫码付款备注订单号。</div>
+      <button class="small danger" onclick="removeQr()">移除收款码</button>`
+    :`<div class="hint">尚未上传收款码，顾客页显示演示占位码。</div>`;
   $('stockList').innerHTML=d.stock.map(s=>
-    `<div class="row" style="margin-bottom:8px;align-items:center"><span style="flex:1">${s.name}</span>
-     <b>${s.quantity} ${s.unit}</b>
+    `<div class="row" style="margin-bottom:8px;align-items:center"><span style="flex:1">${esc(s.name)}</span>
+     <b>${s.quantity} ${esc(s.unit)}</b>
      <button class="small ghost" onclick="adjStock('${s.id}',100)">+100</button>
      <button class="small ghost" onclick="adjStock('${s.id}',-100)">-100</button></div>`).join('')||'<div class="hint">暂无库存</div>';
+  const sizeLabel=id=>({a5:'A5',a4:'A4',a3:'A3',custom:'自己填尺寸'}[id]||id||'');
   $('orderList').innerHTML=d.orders.map(o=>`
-    <div class="order"><span class="st">${o.status}</span>
-      <b>${o.orderNo}</b>${o.isSample?'（示例）':''}<br>
-      ${o.productName}${o.customDesc?'：'+o.customDesc:''} · 共${o.totalUnits} · ${o.paper} · ${o.rush?'加急 · ':''}${o.delivery?'同城配送':'自取'}<br>
-      ${o.name} ${o.phone}${o.pickupTime?' · 取件 '+o.pickupTime.replace('T',' '):''}<br>
-      总价 <b>${money(o.quotedPrice!=null?o.quotedPrice:o.total)}</b>${o.note?' · 备注：'+o.note:''}
-      ${o.file?`<br>文件：${o.file.originalName} <a href="/api/admin/file?id=${o.id}">下载</a>`:''}
+    <div class="order"><span class="st">${esc(o.status)}</span>
+      <b>${esc(o.orderNo)}</b>${o.isSample?'（示例）':''} ${o.paid?'<span class="paidBadge">已付款</span>':'<span class="unpaidBadge">未付款</span>'}<br>
+      ${esc(o.productName)}${o.customDesc?'：'+esc(o.customDesc):''} · 共${o.totalUnits} · ${esc(sizeLabel(o.size))}${o.customSize?' '+esc(o.customSize):''} · ${esc(o.paper)} · ${o.rush?'加急 · ':''}${o.delivery?'同城配送':'到店取'}<br>
+      ${esc(o.name)} ${esc(o.phone)}${o.pickupTime?' · 取件 '+esc(o.pickupTime.replace('T',' ')):''}<br>
+      总价 <b>${money(o.quotedPrice!=null?o.quotedPrice:o.total)}</b>${o.note?' · 备注：'+esc(o.note):''}
+      ${o.file?`<br>文件：${esc(o.file.originalName)} <a href="/api/admin/file?id=${o.id}">下载</a>`:''}
       <div class="acts">
+        ${o.paid?`<button class="small ghost" onclick="setPaid('${o.id}',false)">取消已付款</button>`
+                :`<button class="small" onclick="setPaid('${o.id}',true)">标记已付款</button>`}
         ${d.statuses.filter(s=>s!==o.status).map(s=>`<button class="small ghost" onclick="setStatus('${o.id}','${s}')">${s}</button>`).join('')}
         <button class="small" onclick="quote('${o.id}')">报价</button>
         <button class="small danger" onclick="delOrder('${o.id}')">删订单</button>
@@ -290,10 +544,23 @@ window.savePrice=async id=>{await api('/api/admin/price',{method:'POST',body:JSO
 window.adjStock=async(id,delta)=>{await api('/api/admin/stock',{method:'POST',body:JSON.stringify({id,delta})});tryAdmin();};
 window.setStatus=async(id,status)=>{try{await api('/api/admin/order/status',{method:'POST',body:JSON.stringify({id,status})});}
   catch(e){alert(e.message);}tryAdmin();};
+window.setPaid=async(id,paid)=>{try{await api('/api/admin/order/paid',{method:'POST',body:JSON.stringify({id,paid})});}
+  catch(e){alert(e.message);}tryAdmin();};
 window.quote=async id=>{const v=prompt('输入报价总价（元）');if(v==null)return;
   try{await api('/api/admin/order/quote',{method:'POST',body:JSON.stringify({id,price:v})});}catch(e){alert(e.message);}tryAdmin();};
 window.delOrder=async id=>{if(!confirm('确定删除这个订单？'))return;
   await api('/api/admin/order/delete',{method:'POST',body:JSON.stringify({id})});tryAdmin();};
+window.removeQr=async()=>{if(!confirm('确定移除收款码？顾客页将显示演示占位码。'))return;
+  await api('/api/admin/payment-qr',{method:'POST',body:JSON.stringify({remove:true})});tryAdmin();loadState();};
+$('qrFile').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  if(f.size>5*1024*1024){alert('收款码图片超过5MB');e.target.value='';return;}
+  const dataUrl=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f);});
+  try{await api('/api/admin/payment-qr',{method:'POST',body:JSON.stringify({dataUrl,name:f.name})});
+    alert('收款码已上传，顾客页刷新即显示');tryAdmin();loadState();}
+  catch(err){alert(err.message);}
+  e.target.value='';
+});
 $('saveShop').onclick=async()=>{await api('/api/admin/shop',{method:'POST',body:JSON.stringify({shopName:$('shopNameInput').value})});
   alert('店名已保存');loadState();};
 $('addStock').onclick=async()=>{await api('/api/admin/stock',{method:'POST',
