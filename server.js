@@ -17,13 +17,13 @@ const MAX_FILE = 20 * 1024 * 1024;
 const ALLOWED_EXT = ['.pdf','.doc','.docx','.xls','.xlsx','.ppt','.pptx','.jpg','.jpeg','.png','.gif','.webp','.bmp','.zip','.rar','.7z'];
 
 const OPTIONS = {
-  sizes:  [ {id:'standard',label:'标准尺寸',mult:1}, {id:'large',label:'大尺寸 / A3',mult:2}, {id:'small',label:'小尺寸 / A5',mult:0.6} ],
-  colors: [ {id:'color',label:'彩色',mult:1}, {id:'bw',label:'黑白',mult:0.7} ],
-  papers: [ {id:'普通纸',label:'普通纸',mult:1}, {id:'铜版纸',label:'铜版纸',mult:1.3}, {id:'哑粉纸',label:'哑粉纸',mult:1.2}, {id:'特种纸',label:'特种纸',mult:1.8} ],
-  sides:  [ {id:'single',label:'单面',mult:1}, {id:'double',label:'双面',mult:1.8} ],
-  crafts: [ {id:'覆膜',label:'覆膜',add:0.2}, {id:'烫金',label:'烫金',add:1.5}, {id:'圆角',label:'圆角',add:0.1}, {id:'打孔',label:'打孔',add:0.1} ],
-  // 批量折扣: 总张数达到门槛的折扣率
-  discounts: [ {min:1000,rate:0.2}, {min:500,rate:0.15}, {min:100,rate:0.1}, {min:50,rate:0.05} ],
+  sizes:  [ {id:'a5',label:'A5',mult:0.7}, {id:'a4',label:'A4',mult:1}, {id:'a3',label:'A3',mult:1.8}, {id:'custom',label:'自己填尺寸',mult:1} ],
+  colors: [ {id:'color',label:'彩色',mult:1}, {id:'bw',label:'黑白',mult:0.6} ],
+  papers: [ {id:'标准纸',label:'标准纸',mult:1}, {id:'加厚纸',label:'加厚纸',mult:1.3}, {id:'特种纸',label:'特种纸',mult:1.8} ],
+  sides:  [ {id:'single',label:'单面',mult:1}, {id:'double',label:'双面',mult:1.6} ],
+  crafts: [ {id:'覆膜',label:'覆膜',add:0.20}, {id:'烫金',label:'烫金',add:1.50}, {id:'圆角',label:'圆角',add:0.10}, {id:'打孔',label:'打孔',add:0.05} ],
+  // 批量折扣: 总量达到门槛的折扣率（满5000八折/满1000八五折/满500九折/满100九五折）
+  discounts: [ {min:5000,rate:0.2}, {min:1000,rate:0.15}, {min:500,rate:0.1}, {min:100,rate:0.05} ],
   rushRate: 0.3,
   deliveryFee: 12
 };
@@ -34,30 +34,30 @@ function seed() {
   return {
     shopName: '快印小店',
     products: [
-      {id:'mingpian', name:'名片',     price:0.30, unit:'张'},
-      {id:'chuandan', name:'传单',     price:0.80, unit:'张'},
-      {id:'haibao',   name:'海报',     price:15,   unit:'张'},
-      {id:'buganjiao',name:'不干胶',   price:0.60, unit:'张'},
-      {id:'huace',    name:'画册',     price:28,   unit:'本'},
-      {id:'wenjian',  name:'文件打印装订', price:0.50, unit:'页'},
-      {id:'other',    name:'其他（自填需求，待商家报价）', price:0, unit:'份', custom:true}
+      {id:'mingpian', name:'名片',           desc:'90×54mm 常用尺寸',     price:0.30, unit:'张'},
+      {id:'chuandan', name:'传单/宣传单',     desc:'A4/A5 宣传单页',        price:0.80, unit:'张'},
+      {id:'haibao',   name:'海报',           desc:'写真喷绘大幅面',        price:15,   unit:'张'},
+      {id:'buganjiao',name:'不干胶贴纸',      desc:'标签 / 封口贴',         price:0.60, unit:'张'},
+      {id:'huace',    name:'画册',           desc:'骑马钉 / 胶装',         price:28,   unit:'本'},
+      {id:'wenjian',  name:'文件打印装订',    desc:'标书 / 论文 / 资料',    price:0.50, unit:'页'},
+      {id:'other',    name:'其他',           desc:'自己写，商家确认报价',  price:0,    unit:'份', custom:true}
     ],
     stock: [
-      {id:'s1', name:'普通纸', quantity:1000, unit:'张'},
-      {id:'s2', name:'铜版纸', quantity:500,  unit:'张'},
-      {id:'s3', name:'哑粉纸', quantity:500,  unit:'张'},
-      {id:'s4', name:'特种纸', quantity:100,  unit:'张'}
+      {id:'s1', name:'标准纸', quantity:1000, unit:'张'},
+      {id:'s2', name:'加厚纸', quantity:500,  unit:'张'},
+      {id:'s3', name:'特种纸', quantity:100,  unit:'张'}
     ],
+    paymentQr: null,
     orders: [
       {id:'sample1', orderNo:'KP-SAMPLE-1', isSample:true, createdAt:now, name:'示例顾客', phone:'13800000000',
-       productId:'mingpian', productName:'名片', customDesc:'', mode:'sheet', quantity:100, pages:1, totalUnits:100,
-       size:'standard', color:'color', paper:'铜版纸', sides:'double', crafts:['覆膜','圆角'],
-       rush:false, delivery:false, pickupTime:'', file:null, total:75.6, quotedPrice:null,
+       productId:'mingpian', productName:'名片', customDesc:'', mode:'sheet', quantity:500, pages:1, totalUnits:500,
+       size:'a4', customSize:'', color:'color', paper:'标准纸', sides:'single', crafts:[],
+       rush:false, delivery:false, pickupTime:'', file:null, total:135, quotedPrice:null, paid:false, paidAt:null,
        status:'待处理', stockDeducted:false, note:'示例订单，可在商家后台一键清除'},
       {id:'sample2', orderNo:'KP-SAMPLE-2', isSample:true, createdAt:now, name:'示例顾客二', phone:'13900000000',
-       productId:'other', productName:'其他（自填需求，待商家报价）', customDesc:'示例：KT板写真 60x90cm 一块', mode:'copy', quantity:1, pages:1, totalUnits:1,
-       size:'large', color:'color', paper:'普通纸', sides:'single', crafts:[],
-       rush:false, delivery:true, pickupTime:'', file:null, total:null, quotedPrice:null,
+       productId:'other', productName:'其他', customDesc:'示例：KT板写真 60x90cm 一块', mode:'copy', quantity:1, pages:1, totalUnits:1,
+       size:'custom', customSize:'60x90cm', color:'color', paper:'标准纸', sides:'single', crafts:[],
+       rush:false, delivery:true, pickupTime:'', file:null, total:null, quotedPrice:null, paid:false, paidAt:null,
        status:'待报价', stockDeducted:false, note:'示例订单，可在商家后台一键清除'}
     ]
   };
@@ -78,7 +78,40 @@ function save() {
     if (DATA_FILE !== '/tmp/data.json') { DATA_FILE = '/tmp/data.json'; UPLOAD_DIR = '/tmp/uploads'; save(); }
   }
 }
+/* 旧版数据迁移：商品说明/库存改名/付款字段，保留店名、已改价格与订单 */
+function normalizeDb() {
+  const defaults = seed();
+  if (!db || typeof db !== 'object') db = defaults;
+  db.shopName = db.shopName || defaults.shopName;
+  if (!('paymentQr' in db)) db.paymentQr = null;
+  const oldProducts = Array.isArray(db.products) ? db.products : [];
+  db.products = defaults.products.map(d => {
+    const old = oldProducts.find(x => x.id === d.id);
+    return old ? {...d, price: (typeof old.price === 'number' && old.price >= 0) ? old.price : d.price} : d;
+  });
+  const paperMap = {'普通纸':'标准纸','铜版纸':'加厚纸','哑粉纸':'加厚纸','标准纸':'标准纸','加厚纸':'加厚纸','特种纸':'特种纸'};
+  const merged = [];
+  for (const item of (Array.isArray(db.stock) ? db.stock : [])) {
+    const name = paperMap[item.name] || item.name;
+    const exist = merged.find(x => x.name === name);
+    if (exist) exist.quantity += Math.max(0, parseInt(item.quantity,10)||0);
+    else merged.push({...item, name, quantity: Math.max(0, parseInt(item.quantity,10)||0), unit: item.unit || '张'});
+  }
+  for (const d of defaults.stock) if (!merged.find(x => x.name === d.name)) merged.push(d);
+  db.stock = merged;
+  const sizeMap = {standard:'a4', large:'a3', small:'a5', a5:'a5', a4:'a4', a3:'a3', custom:'custom'};
+  db.orders = (Array.isArray(db.orders) ? db.orders : []).map(o => ({
+    ...o,
+    productName: (db.products.find(x => x.id === o.productId) || {}).name || o.productName,
+    size: sizeMap[o.size] || 'a4',
+    customSize: o.customSize || '',
+    paper: paperMap[o.paper] || o.paper || '标准纸',
+    paid: !!o.paid,
+    paidAt: o.paidAt || null
+  }));
+}
 load();
+normalizeDb();
 
 const sessions = new Set();
 function isAdmin(req) {
@@ -121,7 +154,7 @@ function priceOrder(input, product) {
   const mode = input.mode === 'copy' ? 'copy' : 'sheet';
   const totalUnits = mode === 'copy' ? quantity * pages : quantity;
   if (product.custom) return {custom:true, quantity, pages, mode, totalUnits, total:null};
-  const size = findOpt(OPTIONS.sizes, input.size, OPTIONS.sizes[0]);
+  const size = findOpt(OPTIONS.sizes, input.size, OPTIONS.sizes.find(x=>x.id==='a4'));
   const color = findOpt(OPTIONS.colors, input.color, OPTIONS.colors[0]);
   const paper = findOpt(OPTIONS.papers, input.paper, OPTIONS.papers[0]);
   const sides = findOpt(OPTIONS.sides, input.sides, OPTIONS.sides[0]);
@@ -141,14 +174,15 @@ function priceOrder(input, product) {
 }
 
 function publicState() {
-  return {shopName: db.shopName, products: db.products, options: OPTIONS, statuses: STATUSES};
+  return {shopName: db.shopName, products: db.products, options: OPTIONS, statuses: STATUSES, paymentQr: db.paymentQr || null};
 }
 function safeOrder(o) { // 顾客查单可见字段，不泄露姓名/电话/文件
   return {orderNo:o.orderNo, createdAt:o.createdAt, productName:o.productName, customDesc:o.customDesc,
     quantity:o.quantity, pages:o.pages, mode:o.mode, totalUnits:o.totalUnits,
-    paper:o.paper, rush:o.rush, delivery:o.delivery, pickupTime:o.pickupTime,
-    total:o.total, quotedPrice:o.quotedPrice, status:o.status,
-    payNote:'取件时付款'};
+    size:o.size, customSize:o.customSize||'', paper:o.paper, rush:o.rush, delivery:o.delivery, pickupTime:o.pickupTime,
+    total:o.total, quotedPrice:o.quotedPrice, status:o.status, paid:!!o.paid, paidAt:o.paidAt||null,
+    paymentQr: db.paymentQr || null,
+    payNote:'微信/支付宝扫码付，付款备注订单号 ' + o.orderNo};
 }
 
 async function handle(req, res) {
@@ -191,16 +225,18 @@ async function handle(req, res) {
         productId:product.id, productName:product.name,
         customDesc:String(input.customDesc||'').trim(),
         ...priced,
-        size: priced.size || input.size || 'standard', color: priced.color || input.color || 'color',
-        paper: priced.paper || input.paper || '普通纸', sides: priced.sides || input.sides || 'single',
+        size: priced.size || input.size || 'a4', customSize: String(input.customSize||'').trim().slice(0,60), color: priced.color || input.color || 'color',
+        paper: priced.paper || input.paper || '标准纸', sides: priced.sides || input.sides || 'single',
         crafts: priced.crafts || [], rush:!!input.rush, delivery:!!input.delivery,
-        pickupTime:String(input.pickupTime||''), file:fileInfo, quotedPrice:null,
+        pickupTime:String(input.pickupTime||''), file:fileInfo, quotedPrice:null, paid:false, paidAt:null,
         status: product.custom ? '待报价' : '待处理', stockDeducted:false,
         note:String(input.note||'').trim()
       };
       db.orders.unshift(order); save();
-      return send(res, 201, {orderNo:order.orderNo, total:order.total, status:order.status,
-        pdfPages, payNote:'取件时付款', message: product.custom ? '已提交，商家报价后凭订单号+电话查询' : '下单成功，取件时付款'});
+      return send(res, 201, {orderNo:order.orderNo, total:order.total, status:order.status, paid:false,
+        pickupTime:order.pickupTime, paymentQr: db.paymentQr || null, pdfPages,
+        payNote:'微信/支付宝扫码付，付款备注订单号 ' + order.orderNo,
+        message: product.custom ? '已提交，商家确认报价后扫码付款，凭订单号+电话查询' : '下单成功，请扫码付款'});
     }
 
     if (p === '/api/orders/lookup' && req.method === 'GET') {
@@ -293,6 +329,22 @@ async function handle(req, res) {
         if (o.stockDeducted) { const it = db.stock.find(x=>x.name===o.paper); if (it) it.quantity += o.totalUnits; }
         if (o.file) try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(o.file.storedName))); } catch {}
         save(); return send(res, 200, {ok:true});
+      }
+      if (p === '/api/admin/payment-qr') {
+        if (body.remove) { db.paymentQr = null; save(); return send(res, 200, {ok:true, paymentQr:null}); }
+        const dataUrl = String(body.dataUrl || '');
+        const m = /^data:image\/(png|jpe?g|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/.exec(dataUrl);
+        if (!m) return send(res, 400, {error:'收款码请上传 PNG/JPG/WebP/GIF 图片'});
+        if (Buffer.from(m[2], 'base64').length > 5*1024*1024) return send(res, 400, {error:'收款码图片超过5MB'});
+        db.paymentQr = {dataUrl, name: String(body.name||'收款码').slice(0,80), updatedAt: new Date().toISOString()};
+        save(); return send(res, 200, {ok:true, paymentQr:db.paymentQr});
+      }
+      if (p === '/api/admin/order/paid') {
+        const o = db.orders.find(x => x.id === body.id);
+        if (!o) return send(res, 404, {error:'订单不存在'});
+        o.paid = !!body.paid;
+        o.paidAt = o.paid ? new Date().toISOString() : null;
+        save(); return send(res, 200, {ok:true, order:o});
       }
       if (p === '/api/admin/clear-sample') {
         const before = db.orders.length;
