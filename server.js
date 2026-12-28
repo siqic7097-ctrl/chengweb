@@ -11,8 +11,8 @@ const crypto = require('crypto');
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'kuaiyin2026';
 const ROOT = __dirname;
-const DATA_FILE = process.env.DATA_FILE || ((process.env.VERCEL||process.env.NETLIFY) ? '/tmp/data.json' : path.join(ROOT, 'data.json'));
-const UPLOAD_DIR = process.env.UPLOAD_DIR || ((process.env.VERCEL||process.env.NETLIFY) ? '/tmp/uploads' : path.join(ROOT, 'uploads'));
+let DATA_FILE = process.env.DATA_FILE || ((process.env.VERCEL||process.env.NETLIFY||process.env.AWS_LAMBDA_FUNCTION_NAME) ? '/tmp/data.json' : path.join(ROOT, 'data.json'));
+let UPLOAD_DIR = process.env.UPLOAD_DIR || ((process.env.VERCEL||process.env.NETLIFY||process.env.AWS_LAMBDA_FUNCTION_NAME) ? '/tmp/uploads' : path.join(ROOT, 'uploads'));
 const MAX_FILE = 20 * 1024 * 1024;
 const ALLOWED_EXT = ['.pdf','.doc','.docx','.xls','.xlsx','.ppt','.pptx','.jpg','.jpeg','.png','.gif','.webp','.bmp','.zip','.rar','.7z'];
 
@@ -67,12 +67,16 @@ let db;
 function load() {
   try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); }
   catch { db = seed(); save(); }
-  fs.mkdirSync(UPLOAD_DIR, {recursive:true});
+  try { fs.mkdirSync(UPLOAD_DIR, {recursive:true}); } catch { UPLOAD_DIR='/tmp/uploads'; fs.mkdirSync(UPLOAD_DIR,{recursive:true}); }
 }
 function save() {
-  const tmp = DATA_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-  fs.renameSync(tmp, DATA_FILE);
+  try {
+    const tmp = DATA_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
+    fs.renameSync(tmp, DATA_FILE);
+  } catch (e) {
+    if (DATA_FILE !== '/tmp/data.json') { DATA_FILE = '/tmp/data.json'; UPLOAD_DIR = '/tmp/uploads'; save(); }
+  }
 }
 load();
 
