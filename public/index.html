@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>快印小店</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6f8;color:#222}
+.wrap{max-width:640px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:26px;margin:8px 0 2px} .sub{color:#666;font-size:13px;margin-bottom:14px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card h2{font-size:16px;margin:0 0 12px}
+label{display:block;font-size:13px;color:#555;margin:12px 0 5px}
+select,input,textarea{width:100%;padding:11px;border:1px solid #d8dde3;border-radius:9px;font-size:15px;background:#fff}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid #d8dde3;border-radius:999px;padding:8px 13px;font-size:14px;cursor:pointer;background:#fff}
+.chip.on{background:#1677ff;color:#fff;border-color:#1677ff}
+.products{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.prod{border:1.5px solid #d8dde3;border-radius:11px;padding:11px;cursor:pointer}
+.prod.on{border-color:#1677ff;background:#eef5ff}
+.prod b{display:block;font-size:15px}.prod span{color:#e65100;font-size:13px}
+button{width:100%;padding:14px;border:0;border-radius:11px;background:#1677ff;color:#fff;font-size:16px;cursor:pointer;margin-top:16px}
+button.ghost{background:#fff;color:#1677ff;border:1px solid #1677ff}
+button.small{width:auto;padding:7px 12px;font-size:13px;margin:0}
+button.danger{background:#fff;color:#c62828;border:1px solid #ef9a9a}
+.total{font-size:20px;font-weight:700;color:#e65100}
+.hint{font-size:12px;color:#888;margin-top:6px;line-height:1.6}
+.msg{padding:12px;border-radius:10px;margin-top:12px;font-size:14px;line-height:1.7;display:none;word-break:break-all}
+.msg.ok{background:#e8f5e9;display:block}.msg.err{background:#fdecea;display:block}
+.order{border:1px solid #e3e7ec;border-radius:11px;padding:12px;margin-bottom:10px;font-size:13px;line-height:1.8;word-break:break-all}
+.order .st{float:right;background:#fff3e0;color:#e65100;border-radius:999px;padding:1px 10px;font-size:12px}
+.order .acts{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.hidden{display:none} a{color:#1677ff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="shopName">快印小店</h1>
+  <div class="sub">上传文件在线下单 · 取件时付款 · 演示样板，店名价目可在商家后台修改</div>
+
+  <div id="customerView">
+    <div class="card">
+      <h2>1. 上传要打印的文件</h2>
+      <input type="file" id="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp,.bmp,.zip,.rar,.7z">
+      <div class="hint">支持 PDF、Word、Excel、PPT、图片、压缩包，最大 20MB。PDF 会自动读取页数。</div>
+      <div class="hint" id="fileInfo"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. 选打印类型和规格</h2>
+      <div class="products" id="products"></div>
+      <div id="customBox" class="hidden">
+        <label>填写你的需求（商家报价后通知你）</label>
+        <textarea id="customDesc" rows="3" placeholder="例如：KT板写真 60x90cm 一块，覆膜"></textarea>
+      </div>
+      <label>计价方式</label>
+      <div class="chips" id="modeChips">
+        <div class="chip on" data-v="sheet">按张</div>
+        <div class="chip" data-v="copy">按份（每份多页）</div>
+      </div>
+      <div class="row">
+        <div><label id="qtyLabel">数量（张）</label><input type="number" id="quantity" value="100" min="1"></div>
+        <div id="pagesBox" class="hidden"><label>每份页数</label><input type="number" id="pages" value="1" min="1"></div>
+      </div>
+      <div class="row">
+        <div><label>尺寸</label><select id="size"></select></div>
+        <div><label>颜色</label><select id="color"></select></div>
+      </div>
+      <div class="row">
+        <div><label>纸张</label><select id="paper"></select></div>
+        <div><label>单双面</label><select id="sides"></select></div>
+      </div>
+      <label>工艺（可多选）</label>
+      <div class="chips" id="craftChips"></div>
+      <div class="hint">批量折扣：满50张95折 · 满100张9折 · 满500张85折 · 满1000张8折</div>
+    </div>
+
+    <div class="card">
+      <h2>3. 时效、取货和联系方式</h2>
+      <label>时效</label>
+      <div class="chips" id="rushChips">
+        <div class="chip on" data-v="0">普通时效</div>
+        <div class="chip" data-v="1">加急（+30%）</div>
+      </div>
+      <label>取货方式</label>
+      <div class="chips" id="deliveryChips">
+        <div class="chip on" data-v="0">到店自取</div>
+        <div class="chip" data-v="1">同城配送（+¥12）</div>
+      </div>
+      <label>取件日期时间</label>
+      <input type="datetime-local" id="pickupTime">
+      <div class="row">
+        <div><label>姓名</label><input id="name" placeholder="你的姓名"></div>
+        <div><label>电话</label><input id="phone" inputmode="tel" placeholder="11位手机号"></div>
+      </div>
+      <label>备注（可选）</label>
+      <input id="note" placeholder="例如：裁切到名片尺寸">
+      <div style="margin-top:16px">预计总价：<span class="total" id="totalText">¥0</span>
+        <div class="hint" id="priceDetail"></div></div>
+      <button id="submitBtn">直接提交到店里</button>
+      <div class="msg" id="submitMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>查订单</h2>
+      <div class="row">
+        <input id="lookupCode" placeholder="订单号">
+        <input id="lookupPhone" inputmode="tel" placeholder="下单电话">
+      </div>
+      <button class="ghost" id="lookupBtn">查询报价 / 状态 / 取件时间</button>
+      <div class="msg" id="lookupMsg"></div>
+    </div>
+    <div class="hint" style="text-align:center"><a href="#" id="toAdmin">商家入口</a></div>
+  </div>
+
+  <div id="adminView" class="hidden">
+    <div class="card" id="loginCard">
+      <h2>商家登录</h2>
+      <label>后台密码</label>
+      <input type="password" id="adminPassword" placeholder="演示密码见 README，正式使用请改">
+      <button id="loginBtn">登录</button>
+      <div class="msg" id="loginMsg"></div>
+    </div>
+    <div id="adminPanel" class="hidden">
+      <div class="card">
+        <h2>店铺设置</h2>
+        <label>店名</label>
+        <div class="row"><input id="shopNameInput"><button class="small" id="saveShop">保存店名</button></div>
+        <label>商品起步价</label>
+        <div id="priceList"></div>
+      </div>
+      <div class="card">
+        <h2>纸张库存</h2>
+        <div id="stockList"></div>
+        <div class="row" style="margin-top:10px">
+          <input id="newStockName" placeholder="新纸张名称">
+          <input id="newStockQty" type="number" placeholder="数量">
+          <button class="small" id="addStock">添加</button>
+        </div>
+        <div class="hint">订单进入「制作中」时自动按订单张数扣对应纸张库存；取消/退回待处理时自动退回。库存不足会提示且不能进入制作中。</div>
+      </div>
+      <div class="card">
+        <h2>订单</h2>
+        <div id="orderList"></div>
+        <button class="ghost" id="clearSample">清除示例订单</button>
+      </div>
+      <button class="ghost" id="logoutBtn">退出商家后台</button>
+    </div>
+    <div class="hint" style="text-align:center;margin-top:12px"><a href="#" id="toCustomer">← 返回顾客页</a></div>
+  </div>
+</div>
+
+<script>
+let S=null, productId=null, mode='sheet', rush=false, delivery=false, crafts=new Set(), fileData=null, pdfPages=null;
+const $=id=>document.getElementById(id);
+const money=n=>n==null?'待报价':'¥'+Number(n).toFixed(2);
+async function api(path,opt={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opt});
+  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||'请求失败'); return d;}
+function chips(id,cb){$(id).addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;
+  [...$(id).children].forEach(x=>x.classList.remove('on'));c.classList.add('on');cb(c.dataset.v);});}
+
+async function loadState(){
+  S=await api('/api/state');
+  $('shopName').textContent=S.shopName; document.title=S.shopName;
+  $('products').innerHTML=S.products.map(p=>
+    `<div class="prod ${p.id===productId?'on':''}" data-id="${p.id}"><b>${p.name}</b><span>${p.custom?'商家报价':'¥'+p.price.toFixed(2)+'/'+p.unit+'起'}</span></div>`).join('');
+  if(!productId) productId=S.products[0].id;
+  document.querySelectorAll('.prod').forEach(el=>el.onclick=()=>{productId=el.dataset.id;renderProducts();calc();});
+  const fill=(id,list)=>{const v=$(id).value;$(id).innerHTML=list.map(o=>`<option value="${o.id}">${o.label}</option>`).join('');if(v)$(id).value=v;};
+  fill('size',S.options.sizes);fill('color',S.options.colors);fill('paper',S.options.papers);fill('sides',S.options.sides);
+  $('craftChips').innerHTML=S.options.crafts.map(c=>`<div class="chip ${crafts.has(c.id)?'on':''}" data-v="${c.id}">${c.label} +¥${c.add}</div>`).join('');
+  renderProducts();calc();
+}
+function renderProducts(){
+  document.querySelectorAll('.prod').forEach(el=>el.classList.toggle('on',el.dataset.id===productId));
+  const p=S.products.find(x=>x.id===productId);
+  $('customBox').classList.toggle('hidden',!p.custom);
+  $('qtyLabel').textContent=mode==='copy'?'份数':'数量（'+p.unit+'）';
+}
+function calc(){
+  if(!S)return;
+  const p=S.products.find(x=>x.id===productId);
+  const qty=Math.max(1,parseInt($('quantity').value)||1);
+  const pages=Math.max(1,parseInt($('pages').value)||1);
+  const units=mode==='copy'?qty*pages:qty;
+  if(p.custom){$('totalText').textContent='待商家报价';$('priceDetail').textContent='提交后商家报价，凭订单号+电话查询。';return;}
+  const o=S.options, f=(l,id)=>l.find(x=>x.id===id)||l[0];
+  const craftAdd=[...crafts].reduce((a,id)=>a+(o.crafts.find(c=>c.id===id)||{add:0}).add,0);
+  const unit=p.price*f(o.sizes,$('size').value).mult*f(o.colors,$('color').value).mult
+    *f(o.papers,$('paper').value).mult*f(o.sides,$('sides').value).mult+craftAdd;
+  let sub=unit*units;
+  const disc=o.discounts.find(d=>units>=d.min); const rate=disc?disc.rate:0;
+  sub*=1-rate; if(rush)sub*=1+o.rushRate;
+  const total=sub+(delivery?o.deliveryFee:0);
+  $('totalText').textContent=money(total);
+  $('priceDetail').textContent=`共${units}${p.unit} · 单价约¥${unit.toFixed(2)}`+(rate?` · 批量折扣${(10-rate*10)}折`:'')
+    +(rush?' · 含加急+30%':'')+(delivery?' · 含配送¥12':'')+' · 取件时付款（最终以店里复算为准）';
+}
+['quantity','pages','size','color','paper','sides'].forEach(id=>$(id).addEventListener('input',calc));
+chips('modeChips',v=>{mode=v;$('pagesBox').classList.toggle('hidden',v!=='copy');renderProducts();calc();});
+chips('rushChips',v=>{rush=v==='1';calc();});
+chips('deliveryChips',v=>{delivery=v==='1';calc();});
+$('craftChips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;
+  crafts.has(c.dataset.v)?crafts.delete(c.dataset.v):crafts.add(c.dataset.v);
+  c.classList.toggle('on');calc();});
+
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0]; fileData=null; pdfPages=null;
+  if(!f){$('fileInfo').textContent='';return;}
+  if(f.size>20*1024*1024){$('fileInfo').textContent='文件超过20MB，请压缩后再传。';e.target.value='';return;}
+  const buf=await f.arrayBuffer();
+  if(f.name.toLowerCase().endsWith('.pdf')){
+    const s=new TextDecoder('latin1').decode(buf);
+    const m=s.match(/\/Type\s*\/Page(?![s\w])/g);
+    pdfPages=m?m.length:null;
+    if(pdfPages){$('pages').value=pdfPages;
+      if(mode==='sheet'){$('quantity').value=pdfPages;}
+      $('fileInfo').textContent=`已选 ${f.name}（${(f.size/1024).toFixed(0)}KB），PDF 共 ${pdfPages} 页，已自动填入。`;}
+  }
+  if(!pdfPages)$('fileInfo').textContent=`已选 ${f.name}（${(f.size/1024).toFixed(0)}KB）`;
+  let bin='';const bytes=new Uint8Array(buf);
+  for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode(...bytes.subarray(i,i+32768));
+  fileData={name:f.name,dataBase64:btoa(bin)};calc();
+});
+
+$('submitBtn').onclick=async()=>{
+  const m=$('submitMsg');m.className='msg';
+  try{
+    const d=await api('/api/orders',{method:'POST',body:JSON.stringify({
+      productId,customDesc:$('customDesc').value,mode,quantity:$('quantity').value,pages:$('pages').value,
+      size:$('size').value,color:$('color').value,paper:$('paper').value,sides:$('sides').value,
+      crafts:[...crafts],rush,delivery,pickupTime:$('pickupTime').value,
+      name:$('name').value,phone:$('phone').value,note:$('note').value,file:fileData})});
+    m.className='msg ok';
+    m.innerHTML=`✅ ${d.message}<br>订单号：<b>${d.orderNo}</b>（请截图保存）<br>总价：<b>${money(d.total)}</b>，取件时付款。`;
+    $('lookupCode').value=d.orderNo;$('lookupPhone').value=$('phone').value;
+  }catch(err){m.className='msg err';m.textContent=err.message;}
+};
+$('lookupBtn').onclick=async()=>{
+  const m=$('lookupMsg');m.className='msg';
+  try{
+    const d=await api(`/api/orders/lookup?code=${encodeURIComponent($('lookupCode').value)}&phone=${encodeURIComponent($('lookupPhone').value)}`);
+    m.className='msg ok';
+    m.innerHTML=`订单 ${d.orderNo}<br>${d.productName}${d.customDesc?'：'+d.customDesc:''} · 共${d.totalUnits} · ${d.paper}<br>`+
+      `状态：<b>${d.status}</b> · 总价：<b>${money(d.quotedPrice!=null?d.quotedPrice:d.total)}</b>（取件时付款）`+
+      (d.pickupTime?`<br>取件时间：${d.pickupTime.replace('T',' ')}`:'')+(d.delivery?'<br>同城配送':'<br>到店自取');
+  }catch(err){m.className='msg err';m.textContent=err.message;}
+};
+
+/* 商家后台 */
+$('toAdmin').onclick=e=>{e.preventDefault();$('customerView').classList.add('hidden');$('adminView').classList.remove('hidden');tryAdmin();};
+$('toCustomer').onclick=e=>{e.preventDefault();$('adminView').classList.add('hidden');$('customerView').classList.remove('hidden');loadState();};
+$('loginBtn').onclick=async()=>{
+  try{await api('/api/admin/login',{method:'POST',body:JSON.stringify({password:$('adminPassword').value})});tryAdmin();}
+  catch(err){const m=$('loginMsg');m.className='msg err';m.textContent=err.message;}
+};
+$('logoutBtn').onclick=async()=>{await api('/api/admin/logout',{method:'POST',body:'{}'});
+  $('adminPanel').classList.add('hidden');$('loginCard').classList.remove('hidden');};
+async function tryAdmin(){
+  try{const d=await api('/api/admin/state');renderAdmin(d);}
+  catch{$('loginCard').classList.remove('hidden');$('adminPanel').classList.add('hidden');}
+}
+function renderAdmin(d){
+  $('loginCard').classList.add('hidden');$('adminPanel').classList.remove('hidden');
+  $('shopNameInput').value=d.shopName;
+  $('priceList').innerHTML=d.products.filter(p=>!p.custom).map(p=>
+    `<div class="row" style="margin-bottom:8px;align-items:center"><span style="flex:1">${p.name}（¥/${p.unit}）</span>
+     <input type="number" step="0.01" min="0" value="${p.price}" id="price-${p.id}" style="flex:1">
+     <button class="small" onclick="savePrice('${p.id}')">改价</button></div>`).join('');
+  $('stockList').innerHTML=d.stock.map(s=>
+    `<div class="row" style="margin-bottom:8px;align-items:center"><span style="flex:1">${s.name}</span>
+     <b>${s.quantity} ${s.unit}</b>
+     <button class="small ghost" onclick="adjStock('${s.id}',100)">+100</button>
+     <button class="small ghost" onclick="adjStock('${s.id}',-100)">-100</button></div>`).join('')||'<div class="hint">暂无库存</div>';
+  $('orderList').innerHTML=d.orders.map(o=>`
+    <div class="order"><span class="st">${o.status}</span>
+      <b>${o.orderNo}</b>${o.isSample?'（示例）':''}<br>
+      ${o.productName}${o.customDesc?'：'+o.customDesc:''} · 共${o.totalUnits} · ${o.paper} · ${o.rush?'加急 · ':''}${o.delivery?'同城配送':'自取'}<br>
+      ${o.name} ${o.phone}${o.pickupTime?' · 取件 '+o.pickupTime.replace('T',' '):''}<br>
+      总价 <b>${money(o.quotedPrice!=null?o.quotedPrice:o.total)}</b>${o.note?' · 备注：'+o.note:''}
+      ${o.file?`<br>文件：${o.file.originalName} <a href="/api/admin/file?id=${o.id}">下载</a>`:''}
+      <div class="acts">
+        ${d.statuses.filter(s=>s!==o.status).map(s=>`<button class="small ghost" onclick="setStatus('${o.id}','${s}')">${s}</button>`).join('')}
+        <button class="small" onclick="quote('${o.id}')">报价</button>
+        <button class="small danger" onclick="delOrder('${o.id}')">删订单</button>
+      </div></div>`).join('')||'<div class="hint">暂无订单</div>';
+}
+window.savePrice=async id=>{await api('/api/admin/price',{method:'POST',body:JSON.stringify({productId:id,price:$('price-'+id).value})});tryAdmin();alert('已改价，顾客页刷新即同步');};
+window.adjStock=async(id,delta)=>{await api('/api/admin/stock',{method:'POST',body:JSON.stringify({id,delta})});tryAdmin();};
+window.setStatus=async(id,status)=>{try{await api('/api/admin/order/status',{method:'POST',body:JSON.stringify({id,status})});}
+  catch(e){alert(e.message);}tryAdmin();};
+window.quote=async id=>{const v=prompt('输入报价总价（元）');if(v==null)return;
+  try{await api('/api/admin/order/quote',{method:'POST',body:JSON.stringify({id,price:v})});}catch(e){alert(e.message);}tryAdmin();};
+window.delOrder=async id=>{if(!confirm('确定删除这个订单？'))return;
+  await api('/api/admin/order/delete',{method:'POST',body:JSON.stringify({id})});tryAdmin();};
+$('saveShop').onclick=async()=>{await api('/api/admin/shop',{method:'POST',body:JSON.stringify({shopName:$('shopNameInput').value})});
+  alert('店名已保存');loadState();};
+$('addStock').onclick=async()=>{await api('/api/admin/stock',{method:'POST',
+  body:JSON.stringify({name:$('newStockName').value,quantity:$('newStockQty').value})});tryAdmin();};
+$('clearSample').onclick=async()=>{const d=await api('/api/admin/clear-sample',{method:'POST',body:'{}'});
+  alert('已清除 '+d.cleared+' 条示例订单');tryAdmin();};
+loadState();
+</script>
+</body>
+</html>
