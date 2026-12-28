@@ -11,8 +11,8 @@ const crypto = require('crypto');
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'kuaiyin2026';
 const ROOT = __dirname;
-const DATA_FILE = process.env.DATA_FILE || path.join(ROOT, 'data.json');
-const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(ROOT, 'uploads');
+const DATA_FILE = process.env.DATA_FILE || (process.env.VERCEL ? '/tmp/data.json' : path.join(ROOT, 'data.json'));
+const UPLOAD_DIR = process.env.UPLOAD_DIR || (process.env.VERCEL ? '/tmp/uploads' : path.join(ROOT, 'uploads'));
 const MAX_FILE = 20 * 1024 * 1024;
 const ALLOWED_EXT = ['.pdf','.doc','.docx','.xls','.xlsx','.ppt','.pptx','.jpg','.jpeg','.png','.gif','.webp','.bmp','.zip','.rar','.7z'];
 
@@ -303,6 +303,9 @@ async function handle(req, res) {
   }
 }
 
-http.createServer(handle).listen(PORT, () => {
-  console.log(`${db.shopName} 已启动: http://0.0.0.0:${PORT}  (商家后台在页面底部「商家入口」，密码见 README/ADMIN_PASSWORD)`);
-});
+if (require.main === module) {
+  http.createServer(handle).listen(PORT, () => {
+    console.log(`${db.shopName} 已启动: http://0.0.0.0:${PORT}`);
+  });
+}
+module.exports = handle;
